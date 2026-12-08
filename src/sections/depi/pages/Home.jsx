@@ -1,8 +1,7 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { governorates } from "../data/governorates.js";
 import { fields, cities, steps, reasons, reviews, openMatches } from "../data/homeData.js";
-import Toast from "../shared/components/Toast.jsx";
 
 function playersLabel(count) {
   if (count === 1) return "متبقي لاعب واحد";
@@ -16,18 +15,6 @@ export default function Home() {
   const [area, setArea] = useState("");
   const [date, setDate] = useState("");
   const [size, setSize] = useState("الكل");
-  const [toast, setToast] = useState({ open: false, message: "" });
-  const toastTimer = useRef(null);
-
-  useEffect(() => () => clearTimeout(toastTimer.current), []);
-
-  function showToast(message) {
-    clearTimeout(toastTimer.current);
-    setToast({ open: true, message });
-    toastTimer.current = setTimeout(() => {
-      setToast({ open: false, message: "" });
-    }, 3000);
-  }
 
   function handleSearch(event) {
     event.preventDefault();
@@ -177,13 +164,9 @@ export default function Home() {
                       ))}
                     </ul>
                     <div className="btns">
-                      <button
-                        type="button"
-                        className="btn outline small"
-                        onClick={() => showToast(`تفاصيل الملعب: ${field.name}`)}
-                      >
+                      <Link to={`/booking?id=${field.id}`} className="btn outline small">
                         عرض التفاصيل
-                      </button>
+                      </Link>
                       <Link to={`/booking?id=${field.id}`} className="btn primary small">
                         احجز الآن
                       </Link>
@@ -227,13 +210,9 @@ export default function Home() {
                       </span>
                     </div>
                     <div className="btns">
-                      <button
-                        type="button"
-                        className="btn primary small"
-                        onClick={() => showToast(`تم تأكيد انضمامك لمباراة ${match.fieldName}.`)}
-                      >
+                      <Link to="/slots" className="btn primary small">
                         انضم للمباراة
-                      </button>
+                      </Link>
                     </div>
                   </div>
                 </article>
@@ -340,7 +319,6 @@ export default function Home() {
           </div>
         </section>
       </main>
-      <Toast open={toast.open} message={toast.message} />
     </div>
   );
 }
