@@ -1,5 +1,6 @@
 // ثيم واحد للموقع كله: مخزّن في localStorage وبيتطبق على <html> قبل أول رسم
 export const THEME_KEY = 'malabak_theme';
+export const THEME_EVENT = 'malabak-theme-change';
 
 export function getStoredTheme() {
   try {
@@ -20,6 +21,11 @@ export function applyTheme(theme) {
     localStorage.setItem(THEME_KEY, theme);
   } catch {
     // التخزين مش متاح — الثيم بيفضل مطبق على الصفحة الحالية
+  }
+  try {
+    document.dispatchEvent(new CustomEvent(THEME_EVENT, { detail: theme }));
+  } catch {
+    // مش مشكلة لو الحدث مش مدعوم
   }
 }
 

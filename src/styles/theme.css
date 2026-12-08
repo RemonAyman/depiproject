@@ -210,3 +210,29 @@ html[data-theme='light'] .sec-owner aside {
     min-width: 0;
   }
 }
+
+/* ---------- الوضع الفاتح في لوحة صاحب الملعب ---------- */
+html[data-theme='light'] .sec-owner h1,
+html[data-theme='light'] .sec-owner h2,
+html[data-theme='light'] .sec-owner h3,
+html[data-theme='light'] .sec-owner h4 {
+  color: #0f172a !important;
+}
+
+html[data-theme='light'] .sec-owner .bg-slate-900,
+html[data-theme='light'] .sec-owner .bg-slate-950 {
+  background-color: #f8fafc !important;
+  color: #0f172a !important;
+}
+
+html[data-theme='light'] .sec-owner .bg-slate-800 {
+  background-color: #e2e8f0 !important;
+  color: #0f172a !important;
+}
+
+/* زرار القائمة في شريط التنقل لازم يبان في الوضع الفاتح */
+html[data-theme='light'] .depi-nav-wrap .burger {
+  color: #0e2118;
+  border-color: rgba(14, 33, 24, 0.18);
+  background-color: rgba(14, 33, 24, 0.04);
+}

@@ -22,6 +22,7 @@ import { buildOwnerSeedFromSite } from '../../shell/siteStore.js';
 const STORAGE_KEY = 'malaeb_owner_dashboard_v2';
 // نفس مفتاح ثيم الموقع كله — اللوحة بتمشي مع باقي الصفحات
 const THEME_KEY = 'malabak_theme';
+const THEME_EVENT = 'malabak-theme-change';
 
 function loadSavedState() {
   try {
@@ -93,6 +94,15 @@ export default function App() {
     }
     // مرة واحدة بس عند أول تحميل
     // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // اللوحة بتتابع ثيم الموقع لحظة بلحظة (زرار التبديل في أي صفحة)
+  useEffect(() => {
+    function onThemeChange(event) {
+      setTheme(event.detail === 'dark' ? 'dark' : 'light');
+    }
+    document.addEventListener(THEME_EVENT, onThemeChange);
+    return () => document.removeEventListener(THEME_EVENT, onThemeChange);
   }, []);
 
   // المود الليلي بيتطبق على غلاف اللوحة نفسه، مش على <html>،
