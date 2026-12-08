@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { fields } from "../data/homeData.js";
 import { useAuth } from "../context/AuthContext.jsx";
 import Button from "../shared/components/Button.jsx";
@@ -21,6 +21,34 @@ const TIME_SLOTS = [
   { id: "23:00", label: "11:00 م" },
   { id: "00:00", label: "12:00 ص" },
 ];
+
+/** بنصغّر صورة التحويل قبل تخزينها عشان تفضل صالحة للتخزين المحلي */
+function shrinkImage(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error("مش قادرين نقرأ الصورة"));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error("الملف مش صورة صالحة"));
+      img.onload = () => {
+        const maxSide = 1200;
+        const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.round(img.width * scale);
+        canvas.height = Math.round(img.height * scale);
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        let dataUrl = canvas.toDataURL("image/jpeg", 0.72);
+        if (dataUrl.length > 900000) {
+          dataUrl = canvas.toDataURL("image/jpeg", 0.5);
+        }
+        resolve(dataUrl);
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
 
 function todayIso() {
   const now = new Date();
@@ -55,6 +83,9 @@ export default function Booking() {
   const [saving, setSaving] = useState(false);
   const [toast, setToast] = useState({ open: false, message: "" });
   const [bookings, setBookings] = useState(() => readBookings());
+  const [payment, setPayment] = useState("cash");
+  const [proof, setProof] = useState(null);
+  const [proofBusy, setProofBusy] = useState(false);
 
   const field =
     fields.find((item) => String(item.id) === String(fieldId)) || fields[0];
@@ -73,6 +104,22 @@ export default function Booking() {
     );
   }, [bookings, field.id, date]);
 
+  async function onProofChange(event) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    setProofBusy(true);
+    setError("");
+    try {
+      const dataUrl = await shrinkImage(file);
+      setProof({ dataUrl, name: file.name });
+    } catch (err) {
+      setError(err.message || "مش قادرين نجهز الصورة، جرّب صورة تانية.");
+      setProof(null);
+    } finally {
+      setProofBusy(false);
+    }
+  }
+
   function openConfirm() {
     if (!date) {
       setError("اختَر تاريخ الحجز الأول.");
@@ -84,6 +131,10 @@ export default function Booking() {
     }
     if (!slot) {
       setError("اختَر ساعة من المواعيد المتاحة.");
+      return;
+    }
+    if (payment === "transfer" && !proof) {
+      setError("ارفع صورة التحويل الأول عشان الحجز يتأكد.");
       return;
     }
     setError("");
@@ -104,6 +155,9 @@ export default function Booking() {
       playerName: currentUser.name,
       playerEmail: currentUser.email,
       playerPhone: currentUser.phone || "",
+      paymentMethod: payment,
+      proofImage: payment === "transfer" ? proof?.dataUrl || "" : "",
+      proofName: payment === "transfer" ? proof?.name || "" : "",
       createdAt: new Date().toISOString(),
     };
 
@@ -131,6 +185,35 @@ export default function Booking() {
     setBookings(next);
     setToast({ open: true, message: `تم إلغاء حجز ${fieldName}.` });
     window.setTimeout(() => setToast({ open: false, message: "" }), 3000);
+  }
+
+  if (!currentUser) {
+    return (
+      <div>
+        <main className="section">
+          <div className="wrap">
+            <header className="head">
+              <h1 className="title">الحجز بحساب</h1>
+              <p className="desc">
+                عشان تحجز ملعب لازم تدخل بحسابك الأول، والحجز بيتسجّل على اسمك
+                ويظهر لصاحب الملعب.
+              </p>
+            </header>
+            <div className="card" style={{ padding: "1.5rem", display: "grid", gap: "0.75rem" }}>
+              <p className="desc">معندكش حساب؟ اعمل واحد في دقيقة.</p>
+              <div style={{ display: "flex", gap: "0.75rem", flexWrap: "wrap" }}>
+                <Link to="/login?next=%2Fbooking">
+                  <Button type="button">تسجيل الدخول</Button>
+                </Link>
+                <Link to="/login?tab=signup&next=%2Fbooking">
+                  <Button type="button" variant="ghost">إنشاء حساب جديد</Button>
+                </Link>
+              </div>
+            </div>
+          </div>
+        </main>
+      </div>
+    );
   }
 
   return (
@@ -213,6 +296,51 @@ export default function Booking() {
               })}
             </div>
 
+            <div className="sh-pay" style={{ marginTop: "1.5rem" }}>
+              <p className="desc" style={{ marginBottom: "0.5rem" }}>طريقة الدفع</p>
+              <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
+                <button
+                  type="button"
+                  className={`sh-slot ${payment === "cash" ? "is-active" : ""}`}
+                  onClick={() => setPayment("cash")}
+                >
+                  كاش في الملعب
+                </button>
+                <button
+                  type="button"
+                  className={`sh-slot ${payment === "transfer" ? "is-active" : ""}`}
+                  onClick={() => setPayment("transfer")}
+                >
+                  تحويل بنكي / إنستاباي
+                </button>
+              </div>
+              {payment === "transfer" ? (
+                <div style={{ marginTop: "0.85rem", display: "grid", gap: "0.5rem" }}>
+                  <label className="desc" htmlFor="proof">
+                    ارفع صورة التحويل (لقطة شاشة)
+                  </label>
+                  <input
+                    id="proof"
+                    type="file"
+                    accept="image/*"
+                    onChange={onProofChange}
+                    disabled={proofBusy}
+                  />
+                  {proofBusy ? <p className="desc">جاري تجهيز الصورة…</p> : null}
+                  {proof ? (
+                    <div style={{ display: "flex", gap: "0.75rem", alignItems: "center" }}>
+                      <img
+                        src={proof.dataUrl}
+                        alt="صورة التحويل"
+                        style={{ width: 96, height: 96, objectFit: "cover", borderRadius: 12 }}
+                      />
+                      <span className="desc">{proof.name}</span>
+                    </div>
+                  ) : null}
+                </div>
+              ) : null}
+            </div>
+
             <div style={{ marginTop: "1.25rem" }}>
               <Button type="button" onClick={openConfirm}>
                 تأكيد الحجز
@@ -245,7 +373,18 @@ export default function Booking() {
                       {item.date} — {item.time}
                       <br />
                       <strong>{item.price}</strong> ج.م
+                      <br />
+                      {item.paymentMethod === "transfer" ? "تحويل بنكي" : "كاش في الملعب"}
                     </p>
+                    {item.proofImage ? (
+                      <a href={item.proofImage} target="_blank" rel="noreferrer">
+                        <img
+                          src={item.proofImage}
+                          alt="صورة التحويل"
+                          style={{ width: 72, height: 72, objectFit: "cover", borderRadius: 10 }}
+                        />
+                      </a>
+                    ) : null}
                     <Button
                       type="button"
                       variant="ghost"
@@ -291,6 +430,17 @@ export default function Booking() {
               <p>
                 السعر: <strong>{field.price} ج.م / ساعة</strong>
               </p>
+              <p>
+                الدفع:{" "}
+                <strong>{payment === "transfer" ? "تحويل بنكي / إنستاباي" : "كاش في الملعب"}</strong>
+              </p>
+              {payment === "transfer" && proof ? (
+                <img
+                  src={proof.dataUrl}
+                  alt="صورة التحويل"
+                  style={{ width: 140, borderRadius: 12, marginTop: 8 }}
+                />
+              ) : null}
             </div>
             <div className="btns" style={{ marginTop: "1.25rem" }}>
               <Button variant="ghost" onClick={() => setModalOpen(false)}>

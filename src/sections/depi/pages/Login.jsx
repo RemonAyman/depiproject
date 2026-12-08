@@ -23,14 +23,17 @@ function validPhone(phone) {
   return /^01[0125][0-9]{8}$/.test(phone);
 }
 
-function destination(role) {
-  return role === "owner" ? "/owner" : "/";
+function destination(role, next) {
+  if (role === "owner") return "/owner";
+  const safe = next && next.startsWith("/") && !next.startsWith("//") ? next : "/";
+  return safe;
 }
 
 export default function Login() {
   const { currentUser, login, register } = useAuth();
   const navigate = useNavigate();
   const [params] = useSearchParams();
+  const nextPath = params.get("next");
 
   const [mode, setMode] = useState(params.get("tab") === "signup" ? "signup" : "login");
   const [role, setRole] = useState("player");
@@ -49,7 +52,7 @@ export default function Login() {
 
   useEffect(() => {
     if (currentUser) {
-      navigate(destination(currentUser.role), { replace: true });
+      navigate(destination(currentUser.role, nextPath), { replace: true });
     }
   }, [currentUser, navigate]);
 
@@ -90,7 +93,7 @@ export default function Login() {
       setErrors({ form: result.message });
       return;
     }
-    navigate(destination(result.user.role), { replace: true });
+    navigate(destination(result.user.role, nextPath), { replace: true });
   }
 
   function handleSignupSubmit(event) {
@@ -116,7 +119,7 @@ export default function Login() {
       setErrors({ email: result.message });
       return;
     }
-    navigate(destination(result.user.role), { replace: true });
+    navigate(destination(result.user.role, nextPath), { replace: true });
   }
 
   function updateLogin(field, value) {

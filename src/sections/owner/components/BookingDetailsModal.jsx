@@ -142,6 +142,32 @@ export default function BookingDetailsModal({
             </p>
           )}
 
+          {/* Payment + transfer proof */}
+          {booking.paymentMethod && (
+            <div className="rounded-xl border border-slate-200 p-3.5 dark:border-slate-800">
+              <p className="text-xs font-bold text-slate-400">طريقة الدفع</p>
+              <p className="mt-0.5 text-sm font-extrabold text-slate-900 dark:text-white">
+                {booking.paymentMethod}
+              </p>
+              {booking.proofImage ? (
+                <a href={booking.proofImage} target="_blank" rel="noreferrer" className="mt-2 inline-block">
+                  <img
+                    src={booking.proofImage}
+                    alt="صورة التحويل"
+                    className="h-36 w-36 rounded-xl border border-slate-200 object-cover dark:border-slate-700"
+                  />
+                  <span className="mt-1 block text-[11px] font-bold text-emerald-700 dark:text-emerald-300">
+                    افتح صورة التحويل
+                  </span>
+                </a>
+              ) : /تحويل/.test(booking.paymentMethod) ? (
+                <p className="mt-1 text-[11px] font-bold text-amber-600 dark:text-amber-400">
+                  مفيش صورة تحويل مرفوعة
+                </p>
+              ) : null}
+            </div>
+          )}
+
           {/* Actions */}
           {booking.status !== 'cancelled' && (
             <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-4 dark:border-slate-800">

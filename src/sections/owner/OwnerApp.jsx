@@ -87,6 +87,23 @@ export default function App() {
     return () => clearTimeout(timer);
   }, [toast]);
 
+  // كل مرة تفتح اللوحة: نضيف أي حجز جديد جاي من الموقع مش موجود عندنا
+  useEffect(() => {
+    const seed = buildOwnerSeedFromSite();
+    if (!seed) return;
+    setPitches((current) => {
+      const known = new Set(current.map((item) => item.name));
+      const added = seed.pitches.filter((item) => !known.has(item.name));
+      return added.length ? [...current, ...added] : current;
+    });
+    setBookings((current) => {
+      const known = new Set(current.map((item) => String(item.id)));
+      const added = seed.bookings.filter((item) => !known.has(String(item.id)));
+      return added.length ? [...added, ...current] : current;
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   // أول مرة تفتح اللوحة وفيه حجوزات من الموقع: نقول لصاحب الملعب إنها اتحمّلت
   useEffect(() => {
     if (siteSeed?.bookings?.length) {

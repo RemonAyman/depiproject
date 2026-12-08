@@ -49,6 +49,10 @@ export function readSiteBookings() {
     total: Number(b.price) || 0,
     organizerName: b.playerName || '',
     phone: b.playerPhone || '',
+    email: b.playerEmail || '',
+    paymentMethod: b.paymentMethod || 'cash',
+    proofImage: b.proofImage || '',
+    proofName: b.proofName || '',
     source: 'صفحة الحجز',
   }));
 
@@ -61,6 +65,10 @@ export function readSiteBookings() {
     total: Number(b.totalPrice) || 0,
     organizerName: b.userName || '',
     phone: '',
+    email: b.userEmail || '',
+    paymentMethod: 'cash',
+    proofImage: '',
+    proofName: '',
     source: 'صفحة المواعيد',
   }));
 
@@ -110,8 +118,11 @@ export function buildOwnerSeedFromSite() {
       hour: b.hour,
       customerName: b.organizerName || 'لاعب من الموقع',
       customerPhone: b.phone || '',
+      customerEmail: b.email || '',
       source: b.source,
-      paymentMethod: 'انستاباي',
+      paymentMethod: b.paymentMethod === 'transfer' ? 'تحويل بنكي / إنستاباي' : 'كاش في الملعب',
+      proofImage: b.proofImage || '',
+      proofName: b.proofName || '',
       totalPrice: b.total,
       depositPaid: Math.round(b.total * 0.35),
       status: 'confirmed',
