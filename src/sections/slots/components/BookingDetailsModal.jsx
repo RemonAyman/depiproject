@@ -29,7 +29,6 @@ export default function BookingDetailsModal({
   onHide,
   onConfirmBooking,
   onSendMessage,
-  onSimulateConcurrentBooking,
   onRequireLoginForChat,
 }) {
   const [hasReferee, setHasReferee] = useState(false);
@@ -409,19 +408,6 @@ export default function BookingDetailsModal({
                     `تأكيد حجز الملعب (${pricing.totalPrice} ج.م)`
                   )}
                 </Button>
-
-                {/* QA Helper for testing concurrent booking race condition */}
-                {!isBooked && (
-                  <Button
-                    variant="outline-warning"
-                    size="sm"
-                    className="w-100 mt-1"
-                    onClick={() => onSimulateConcurrentBooking(slot.id)}
-                  >
-                    <i className="bi bi-people ms-1" />
-                    محاكاة: مستخدم تاني حجز نفس الموعد قبلك (اختبار التزامن)
-                  </Button>
-                )}
               </div>
             </div>
           </Col>

@@ -310,17 +310,6 @@ export default function App({ disablePersistence = false }) {
     }
   };
 
-  // Simulates another user booking the exact same slot in the background (Test Case 3)
-  const handleSimulateConcurrentBooking = (slotId) => {
-    const nextSlots = slotsRef.current.map((s) =>
-      s.id === slotId
-        ? { ...s, status: 'booked', bookedByUserId: 'another-player-race' }
-        : s
-    );
-    persistSlots(nextSlots);
-    setBookingError('الموعد اتحجز — قام مستخدم آخر بتأكيد هذا الموعد قبلك بلحظات!');
-  };
-
   const handleSendChatMessage = (slotId, text) => {
     if (!user) return;
     const newMsg = {
@@ -334,13 +323,6 @@ export default function App({ disablePersistence = false }) {
       s.id === slotId ? { ...s, chatMessages: [...s.chatMessages, newMsg] } : s
     );
     persistSlots(nextSlots);
-  };
-
-  const handleResetDemoData = () => {
-    const fresh = generateInitialSlots(weekDays);
-    persistSlots(fresh);
-    persistBookings([]);
-    setToastMsg('تم إعادة ضبط مواعيد الملاعب التجريبية.');
   };
 
   return (
@@ -431,17 +413,6 @@ export default function App({ disablePersistence = false }) {
                   <i className="bi bi-shield-check text-success" />
                   <span className="small text-white">حجز فوري + قفل الموعد</span>
                 </div>
-                {!disablePersistence && (
-                  <Button
-                    variant="link"
-                    size="sm"
-                    className="text-white-50 text-decoration-none p-0"
-                    onClick={handleResetDemoData}
-                  >
-                    <i className="bi bi-arrow-repeat ms-1" />
-                    إعادة تهيئة بيانات التجربة
-                  </Button>
-                )}
               </div>
             </div>
           </header>
@@ -490,7 +461,6 @@ export default function App({ disablePersistence = false }) {
         }}
         onConfirmBooking={handleConfirmBooking}
         onSendMessage={handleSendChatMessage}
-        onSimulateConcurrentBooking={handleSimulateConcurrentBooking}
         onRequireLoginForChat={handleRequireLogin}
       />
 
