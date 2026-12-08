@@ -8,15 +8,16 @@ import {
   Toast,
   ToastContainer,
 } from 'react-bootstrap';
+import { useNavigate } from 'react-router-dom';
 import BookingDetailsModal from './components/BookingDetailsModal';
 import DaysBar from './components/DaysBar';
 import FiltersBar from './components/FiltersBar';
-import LoginModal from './components/LoginModal';
 import MyBookingsOffcanvas from './components/MyBookingsOffcanvas';
 import PitchScheduleList from './components/PitchScheduleList';
 import StadiumBackdrop from './components/StadiumBackdrop';
 import { PITCHES, generateInitialSlots } from './data/pitchesData';
 import { useAuth } from '../depi/context/AuthContext';
+import { registerSlotsPitches } from '../../shell/siteStore.js';
 import {
   getNext7Days,
   getTodayStr,
@@ -39,6 +40,8 @@ const DEFAULT_FILTERS = {
 
 const STORAGE_SLOTS_KEY = 'mal3ab_slots_v1';
 const STORAGE_BOOKINGS_KEY = 'mal3ab_bookings_v1';
+// الموعد اللي اللاعب اختاره قبل ما نوديه لصفحة تسجيل الدخول
+const PENDING_BOOKING_KEY = 'mal3ab_pending_booking_v1';
 
 export default function App({ disablePersistence = false }) {
   const todayStr = useMemo(() => getTodayStr(), []);
@@ -78,8 +81,14 @@ export default function App({ disablePersistence = false }) {
     return [];
   });
 
-  const { currentUser, logout } = useAuth();
+  const { currentUser } = useAuth();
+  const navigate = useNavigate();
   const [user, setUser] = useState(null);
+
+  // أسماء الملاعب دي بتستخدمها لوحة صاحب الملعب وصفحة تقسيم الفاتورة
+  useEffect(() => {
+    registerSlotsPitches(PITCHES);
+  }, []);
 
   // One account for the whole site: a signed-in visitor is already the slots
   // user, so this section never asks for a second login.
@@ -95,8 +104,6 @@ export default function App({ disablePersistence = false }) {
       setUser(null);
     }
   }, [currentUser]);
-  const [showLoginModal, setShowLoginModal] = useState(false);
-  const [pendingIntent, setPendingIntent] = useState(null);
 
   const [activeSlotId, setActiveSlotId] = useState(null);
   const [modalInitialOptions, setModalInitialOptions] = useState(null);
@@ -114,6 +121,8 @@ export default function App({ disablePersistence = false }) {
   bookingsRef.current = myBookings;
 
   const channelRef = useRef(null);
+  // المودال بيتعمله portal على body، وده كان بيخرّجه بره أنماط القسم (كان يبان أبيض ومش مظبوط)
+  const arenaRef = useRef(null);
 
   // Sync slots across browser tabs in real time for multi-user concurrency
   useEffect(() => {
@@ -224,29 +233,50 @@ export default function App({ disablePersistence = false }) {
     setActiveSlotId(slot.id);
   };
 
+  // الحجز محتاج حساب الموقع نفسه — مفيش تسجيل دخول تاني جوه القسم.
+  // بنحفظ اختيار اللاعب ونروحه لصفحة الدخول الحقيقية، وبعدها نرجّعه لنفس الموعد.
   const handleRequireLogin = (intent) => {
-    setPendingIntent(intent);
-    setActiveSlotId(null);
-    setShowLoginModal(true);
-  };
-
-  const handleLoginSuccess = (loggedInUser) => {
-    setUser(loggedInUser);
-    setShowLoginModal(false);
-    setToastMsg(`أهلاً بك يا كابتن ${loggedInUser.name}!`);
-
-    // Test case 6: Return directly to the exact same slot after login
-    if (pendingIntent?.slotId) {
-      setModalInitialOptions({
-        hasReferee: pendingIntent.hasReferee,
-        isFilmed: pendingIntent.isFilmed,
-        bookingType: pendingIntent.bookingType,
-      });
-      setBookingError('');
-      setActiveSlotId(pendingIntent.slotId);
-      setPendingIntent(null);
+    try {
+      sessionStorage.setItem(
+        PENDING_BOOKING_KEY,
+        JSON.stringify({ ...(intent || {}), savedAt: Date.now() })
+      );
+    } catch {
+      // التخزين مش متاح — هيرجع لصفحة المواعيد ويختار الموعد تاني
     }
+    setActiveSlotId(null);
+    navigate('/login?next=%2Fslots');
   };
+
+  // رجوع اللاعب لنفس الموعد بنفس اختياراته بعد تسجيل الدخول
+  useEffect(() => {
+    if (!currentUser) return;
+    let raw = null;
+    try {
+      raw = sessionStorage.getItem(PENDING_BOOKING_KEY);
+      if (raw) sessionStorage.removeItem(PENDING_BOOKING_KEY);
+    } catch {
+      return;
+    }
+    if (!raw) return;
+    let intent = null;
+    try {
+      intent = JSON.parse(raw);
+    } catch {
+      return;
+    }
+    if (!intent?.slotId) return;
+    // لو اللاعب ساب الصفحة فترة طويلة، ما نفتحش الموعد القديم لوحده
+    if (intent.savedAt && Date.now() - intent.savedAt > 30 * 60 * 1000) return;
+    setModalInitialOptions({
+      hasReferee: intent.hasReferee,
+      isFilmed: intent.isFilmed,
+      bookingType: intent.bookingType,
+    });
+    setBookingError('');
+    setActiveSlotId(intent.slotId);
+    setToastMsg(`أهلاً بك يا كابتن ${currentUser.name}! كمّل حجزك.`);
+  }, [currentUser]);
 
   const handleConfirmBooking = async ({ slotId, hasReferee, isFilmed, bookingType }) => {
     // Test case 7: Rapid double-click protection
@@ -326,7 +356,7 @@ export default function App({ disablePersistence = false }) {
   };
 
   return (
-    <div className="stadium-arena">
+    <div className="stadium-arena" ref={arenaRef}>
       <StadiumBackdrop />
 
       <div className="stadium-content">
@@ -407,6 +437,7 @@ export default function App({ disablePersistence = false }) {
 
       {/* Booking Details, Roster, Location, Price Breakdown & Group Chat */}
       <BookingDetailsModal
+        container={arenaRef.current}
         show={Boolean(activeSlot)}
         slot={activeSlot}
         pitch={activePitch}
@@ -421,14 +452,6 @@ export default function App({ disablePersistence = false }) {
         onConfirmBooking={handleConfirmBooking}
         onSendMessage={handleSendChatMessage}
         onRequireLoginForChat={handleRequireLogin}
-      />
-
-      {/* Login Modal (returns to exact slot if triggered mid-booking) */}
-      <LoginModal
-        show={showLoginModal}
-        hasPendingBooking={Boolean(pendingIntent)}
-        onHide={() => setShowLoginModal(false)}
-        onLoginSuccess={handleLoginSuccess}
       />
 
       {/* My Bookings Offcanvas */}

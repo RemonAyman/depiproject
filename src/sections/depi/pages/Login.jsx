@@ -24,9 +24,10 @@ function validPhone(phone) {
 }
 
 function destination(role, next) {
-  if (role === "owner") return "/owner";
-  const safe = next && next.startsWith("/") && !next.startsWith("//") ? next : "/";
-  return safe;
+  // لو اللاعب جاي من صفحة معينة، نرجّعه لها بعد الدخول (حتى لو صاحب ملعب)
+  const safe = next && next.startsWith("/") && !next.startsWith("//") ? next : null;
+  if (safe) return safe;
+  return role === "owner" ? "/owner" : "/";
 }
 
 export default function Login() {
