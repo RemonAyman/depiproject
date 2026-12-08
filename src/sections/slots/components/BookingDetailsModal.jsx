@@ -19,6 +19,7 @@ import { calculateBookingPrice } from '../utils/bookingEngine';
 import TacticalPitchView from './TacticalPitchView';
 
 export default function BookingDetailsModal({
+  container,
   show,
   slot,
   pitch,
@@ -82,6 +83,7 @@ export default function BookingDetailsModal({
 
   return (
     <Modal
+      container={container}
       show={show}
       onHide={onHide}
       size="xl"

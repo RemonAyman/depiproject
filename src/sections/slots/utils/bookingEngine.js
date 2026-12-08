@@ -2,6 +2,7 @@ import {
   EVENING_START_HOUR,
   FILMING_FEE,
   FORMATS,
+  PITCHES,
   REFEREE_FEE,
 } from '../data/pitchesData';
 
@@ -188,6 +189,8 @@ export function processBookingAttempt({
     id: `BK-${Date.now().toString(36).toUpperCase()}`,
     slotId: targetSlot.id,
     pitchId: targetSlot.pitchId,
+    // اسم الملعب محفوظ مع الحجز عشان لوحة صاحب الملعب تعرضه من غير ما تعتمد على داتا القسم
+    pitchName: PITCHES.find((p) => p.id === targetSlot.pitchId)?.name || '',
     dateStr: targetSlot.dateStr,
     startHour: targetSlot.startHour,
     endHour: targetSlot.endHour,

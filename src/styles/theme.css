@@ -155,7 +155,8 @@ html[data-theme='light'] .sec-owner aside {
   position: fixed;
   inset-inline-end: 18px;
   inset-block-end: 18px;
-  z-index: 2000;
+  /* أقل من المودالات (Bootstrap modal = 1055) عشان ما تطلعش فوق نافذة الحجز */
+  z-index: 1040;
   display: inline-flex;
   align-items: center;
   gap: 8px;

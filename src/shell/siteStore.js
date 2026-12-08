@@ -58,7 +58,7 @@ export function readSiteBookings() {
 
   const fromSlotsPage = readArray(SLOTS_STORAGE_KEY).map((b) => ({
     id: b.id,
-    pitchName: pitchNameForSlot(b.pitchId),
+    pitchName: b.pitchName || pitchNameForSlot(b.pitchId),
     date: b.dateStr || '',
     hour: Number(b.startHour) || 18,
     timeLabel: `${labelFromHour(b.startHour)} - ${labelFromHour((b.startHour || 18) + 1)}`,
