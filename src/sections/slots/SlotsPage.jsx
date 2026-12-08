@@ -78,7 +78,7 @@ export default function App({ disablePersistence = false }) {
     return [];
   });
 
-  const { currentUser } = useAuth();
+  const { currentUser, logout } = useAuth();
   const [user, setUser] = useState(null);
 
   // One account for the whole site: a signed-in visitor is already the slots
@@ -370,7 +370,10 @@ export default function App({ disablePersistence = false }) {
                   <Button
                     variant="outline-light"
                     size="sm"
-                    onClick={() => setUser(null)}
+                    onClick={() => {
+                      logout();
+                      setUser(null);
+                    }}
                   >
                     خروج
                   </Button>
@@ -381,7 +384,9 @@ export default function App({ disablePersistence = false }) {
                   size="sm"
                   className="fw-bold"
                   data-testid="navbar-login-btn"
-                  onClick={() => setShowLoginModal(true)}
+                  onClick={() => {
+                    window.location.assign('/login?next=%2Fslots');
+                  }}
                 >
                   <i className="bi bi-box-arrow-in-left ms-1" />
                   تسجيل الدخول
