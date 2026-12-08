@@ -1,0 +1,150 @@
+{
+  "users": [
+    {
+      "id": "u1",
+      "name": "آدم"
+    },
+    {
+      "id": "u2",
+      "name": "محمد"
+    },
+    {
+      "id": "u3",
+      "name": "علي"
+    },
+    {
+      "id": "u4",
+      "name": "يوسف"
+    }
+  ],
+  "bookings": [
+    {
+      "id": "b1",
+      "pitchName": "ملعب النصر",
+      "date": "2026-12-06",
+      "time": "7م - 8م",
+      "total": 250,
+      "organizerId": "u1"
+    },
+    {
+      "id": "b2",
+      "pitchName": "ملعب الجامعة",
+      "date": "2026-12-07",
+      "time": "9م - 10م",
+      "total": 400,
+      "organizerId": "u1"
+    },
+    {
+      "id": "b3",
+      "pitchName": "ملعب الشهداء",
+      "date": "2026-12-08",
+      "time": "5م - 6م",
+      "total": 300,
+      "organizerId": "u2"
+    }
+  ],
+  "splits": [
+    {
+      "id": "4MqRlnno",
+      "bookingId": "b1",
+      "total": 250,
+      "count": 3
+    }
+  ],
+  "payments": [
+    {
+      "id": "qMg9Rt4BFIfn",
+      "splitId": "4MqRlnno",
+      "playerName": "آدم (المنظم)",
+      "amount": 83.34,
+      "order": 0,
+      "status": "paid"
+    },
+    {
+      "id": "QtuzJEosuteW",
+      "splitId": "4MqRlnno",
+      "playerName": "لاعب 2",
+      "amount": 83.33,
+      "order": 1,
+      "status": "paid",
+      "method": "instapay",
+      "paidAt": "2026-12-05T11:43:48.030Z"
+    },
+    {
+      "id": "YAKLkY5mzQHt",
+      "splitId": "4MqRlnno",
+      "playerName": "لاعب 3",
+      "amount": 83.33,
+      "order": 2,
+      "status": "paid",
+      "method": "card",
+      "paidAt": "2026-12-05T12:23:39.732Z"
+    }
+  ],
+  "lobbies": [
+    {
+      "id": "l1",
+      "bookingId": "b3",
+      "pitchName": "ملعب الشهداء",
+      "date": "2026-12-08",
+      "time": "5م - 6م",
+      "capacity": 10,
+      "pricePerPlayer": 30,
+      "organizerId": "u2",
+      "players": [
+        "u2",
+        "g1",
+        "g2",
+        "g3",
+        "g4",
+        "g5",
+        "g6",
+        "g7",
+        "u1"
+      ]
+    },
+    {
+      "id": "l2",
+      "bookingId": "bx",
+      "pitchName": "ملعب الحرية",
+      "date": "2026-12-09",
+      "time": "8م - 9م",
+      "capacity": 12,
+      "pricePerPlayer": 25,
+      "organizerId": "u3",
+      "players": [
+        "u3",
+        "g1",
+        "g2",
+        "g3",
+        "g4",
+        "g5",
+        "g6",
+        "g7",
+        "g8",
+        "g9",
+        "g10",
+        "u1"
+      ]
+    },
+    {
+      "id": "buZDHuXu",
+      "bookingId": "b1",
+      "pitchName": "ملعب النصر",
+      "date": "2026-12-06",
+      "time": "7م - 8م",
+      "capacity": 10,
+      "pricePerPlayer": 25,
+      "organizerId": "u1",
+      "players": [
+        "u1",
+        "guest-1",
+        "guest-2",
+        "guest-3",
+        "guest-4",
+        "guest-5",
+        "guest-6"
+      ]
+    }
+  ]
+}

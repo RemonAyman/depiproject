@@ -1,0 +1,90 @@
+/* ملف مولّد: كل الأنماط مقصورة على .sec-explore */
+/* ---- explore.raw.css ---- */
+.sec-explore {
+  color-scheme: dark;
+  --bg: #07110b;
+  --surface: #0e1e15;
+  --surface-2: #142a1d;
+  --input-bg: #13271c;
+  --input-border: #22422f;
+  --nav-bg: rgba(7, 17, 11, 0.88);
+  --border: #1f3d2b;
+  --border-hover: #2fb867;
+  --accent: #2fb867;
+  --accent-hover: #38cc75;
+  --on-accent: #06120a;
+  --pitch: #1b8a4b;
+  --turf: #0a2418;
+  --gold: #f4b63f;
+  --chip-bg: #142a1d;
+  --chip-text: #8fe0b0;
+  --text: #f1f7f3;
+  --text-muted: #93b09e;
+  --shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
+  --shadow-lg: 0 14px 40px rgba(0, 0, 0, 0.5);
+  --font-sans: "Tajawal", "Segoe UI", Tahoma, sans-serif;
+}
+@layer base {
+.sec-explore {
+    color-scheme: dark;
+    font-family: var(--font-sans);
+    background-color: var(--bg);
+    color: var(--text);
+  }
+.sec-explore {
+    margin: 0;
+    min-height: 100vh;
+    font-family: var(--font-sans);
+    background-color: var(--bg);
+    color: var(--text);
+  }
+.sec-explore input, .sec-explore select, .sec-explore textarea, .sec-explore button {
+    font-family: inherit;
+  }
+.sec-explore ::selection {
+    background-color: var(--pitch);
+    color: var(--text);
+  }
+}
+.sec-explore .leaflet-container {
+  background-color: var(--turf);
+  font-family: var(--font-sans);
+  color: var(--text);
+}
+.sec-explore .leaflet-popup-content-wrapper, .sec-explore .leaflet-popup-tip {
+  background-color: var(--surface) !important;
+  color: var(--text) !important;
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-lg) !important;
+}
+.sec-explore .leaflet-popup-content-wrapper {
+  border-radius: 16px !important;
+}
+.sec-explore .leaflet-popup-close-button {
+  color: var(--text-muted) !important;
+}
+.sec-explore .leaflet-popup-close-button:hover {
+  color: var(--text) !important;
+}
+.sec-explore .leaflet-bar {
+  border: 1px solid var(--border) !important;
+  box-shadow: var(--shadow) !important;
+  border-radius: 10px !important;
+  overflow: hidden;
+}
+.sec-explore .leaflet-bar a {
+  background-color: var(--surface) !important;
+  color: var(--text) !important;
+  border-bottom-color: var(--border) !important;
+}
+.sec-explore .leaflet-bar a:hover {
+  background-color: var(--surface-2) !important;
+  color: var(--accent-hover) !important;
+}
+.sec-explore .leaflet-control-attribution {
+  background-color: var(--nav-bg) !important;
+  color: var(--text-muted) !important;
+}
+.sec-explore .leaflet-control-attribution a {
+  color: var(--chip-text) !important;
+}

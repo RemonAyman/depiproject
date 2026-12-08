@@ -1,0 +1,258 @@
+/* ملف مولّد: كل الأنماط مقصورة على .sec-split */
+/* ---- split.raw.css ---- */
+.sec-split {
+  --green: #16a34a;
+  --green-dark: #15803d;
+  --green-light: #ecfdf3;
+  --yellow-light: #fef3c7;
+  --yellow-dark: #b45309;
+  --red: #dc2626;
+  --gray: #64748b;
+  --border: #e2e8f0;
+  --bg: #f8fafc;
+  --text: #1e293b;
+}
+.sec-split * {
+  box-sizing: border-box;
+}
+.sec-split {
+  margin: 0;
+  font-family: 'Cairo', system-ui, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+}
+.sec-split h1 { margin: 8px 0 4px; font-size: 26px; }
+.sec-split h2 { margin: 8px 0; }
+.sec-split h3 { margin: 0; font-size: 18px; }
+.sec-split p { margin: 6px 0; }
+.sec-split .navbar {
+  position: sticky;
+  top: 0;
+  background: white;
+  border-bottom: 1px solid var(--border);
+  z-index: 10;
+}
+.sec-split .navbar-inner {
+  max-width: 768px;
+  margin: 0 auto;
+  padding: 12px 16px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+.sec-split .navbar-links {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.sec-split .logo {
+  font-weight: 800;
+  font-size: 18px;
+  color: var(--green-dark);
+  margin-left: 8px;
+}
+.sec-split .navbar-links a {
+  padding: 6px 12px;
+  border-radius: 8px;
+  color: var(--gray);
+  text-decoration: none;
+  font-weight: 600;
+}
+.sec-split .navbar-links a.active {
+  background: var(--green-light);
+  color: var(--green-dark);
+}
+.sec-split .container {
+  max-width: 768px;
+  margin: 0 auto;
+  padding: 24px 16px;
+}
+.sec-split .narrow {
+  max-width: 440px;
+  margin: 0 auto;
+}
+.sec-split .card {
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 20px;
+  margin: 12px 0;
+}
+.sec-split .row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+.sec-split .grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0 12px;
+}
+.sec-split .buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.sec-split .center { text-align: center; }
+.sec-split .muted { color: var(--gray); text-decoration: none; }
+.sec-split .small { font-size: 13px; }
+.sec-split .bold { font-weight: 700; }
+.sec-split .green { color: var(--green-dark); }
+.sec-split .big { font-size: 24px; font-weight: 800; }
+.sec-split .huge { font-size: 40px; font-weight: 800; margin: 8px 0; }
+.sec-split .error-text { color: var(--red); font-size: 14px; }
+.sec-split .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 10px 16px;
+  border: none;
+  border-radius: 12px;
+  background: #f1f5f9;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+.sec-split .btn:hover { background: #e2e8f0; }
+.sec-split .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.sec-split .btn-primary { background: var(--green); color: white; }
+.sec-split .btn-primary:hover { background: var(--green-dark); }
+.sec-split .btn.small { padding: 6px 12px; font-size: 13px; }
+.sec-split .btn.danger { background: var(--red); color: white; }
+.sec-split .btn.full { width: 100%; margin-top: 16px; padding: 14px; font-size: 17px; }
+.sec-split .link-button {
+  background: none;
+  border: none;
+  color: var(--gray);
+  text-decoration: underline;
+  cursor: pointer;
+  font-family: inherit;
+}
+.sec-split input, .sec-split select {
+  font-family: inherit;
+  font-size: 15px;
+  padding: 10px 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 12px;
+  width: 100%;
+  margin: 6px 0 12px;
+}
+.sec-split input:focus {
+  outline: none;
+  border-color: var(--green);
+}
+.sec-split select { width: auto; padding: 4px 8px; margin: 0; }
+.sec-split .stepper {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.sec-split .stepper input {
+  width: 90px;
+  text-align: center;
+  font-weight: 700;
+  font-size: 18px;
+  margin: 0;
+}
+.sec-split .highlight {
+  background: var(--green-light);
+  border-radius: 12px;
+  padding: 16px;
+  text-align: center;
+  margin: 12px 0;
+}
+.sec-split details {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 12px;
+}
+.sec-split summary { cursor: pointer; font-weight: 600; color: var(--gray); }
+.sec-split .names {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 8px;
+  margin-top: 8px;
+}
+.sec-split .progress {
+  height: 12px;
+  background: #f1f5f9;
+  border-radius: 999px;
+  overflow: hidden;
+  margin-top: 12px;
+}
+.sec-split .progress-fill {
+  height: 100%;
+  background: var(--green);
+  border-radius: 999px;
+  transition: width 0.7s ease-out; 
+}
+.sec-split .badge {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.sec-split .badge.paid { background: #d1fadf; color: var(--green-dark); }
+.sec-split .badge.pending { background: var(--yellow-light); color: var(--yellow-dark); }
+.sec-split .message {
+  padding: 12px 16px;
+  border-radius: 12px;
+  margin: 12px 0;
+  font-weight: 600;
+}
+.sec-split .message.success { background: var(--green-light); color: var(--green-dark); }
+.sec-split .message.error { background: #fee2e2; color: var(--red); }
+.sec-split .methods {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-top: 8px;
+}
+.sec-split .method {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 12px;
+  border: 2px solid var(--border);
+  border-radius: 12px;
+  background: white;
+  font-family: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.sec-split .method.selected {
+  border-color: var(--green);
+  background: var(--green-light);
+  color: var(--green-dark);
+}
+.sec-split .method .icon { font-size: 24px; }
+.sec-split .dots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 12px 0;
+}
+.sec-split .dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 2px solid #cbd5e1;
+}
+.sec-split .dot.full {
+  background: var(--green);
+  border-color: var(--green);
+}
+@media (min-width: 640px) {
+.sec-split .grid { grid-template-columns: 1fr 1fr; }
+}

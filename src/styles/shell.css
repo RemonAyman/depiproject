@@ -1,0 +1,75 @@
+/* ===== أساسيات الموقع + شريط التنقل والفوتر المشتركين ===== */
+
+body {
+  margin: 0;
+  font-family: 'Tajawal', 'Segoe UI', Tahoma, sans-serif;
+  background: #08140d;
+  color: #eaf3ec;
+  -webkit-font-smoothing: antialiased;
+}
+
+body.lock {
+  overflow: hidden;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+.site-main {
+  min-height: 60vh;
+}
+
+/* غلاف شريط التنقل: display:contents عشان الـ sticky يشتغل على الشاشة كلها
+   والأنماط بتاعة القسم تفضل متطبقة على العناصر جواه */
+.depi-nav-wrap {
+  display: contents;
+}
+
+.depi-footer-wrap {
+  display: block;
+}
+
+/* ===== إصلاحات تعارض مع Bootstrap (الموقع بيستخدم بوتستراب في قسم حجز المواعيد) ===== */
+
+/* بوتستراب بيغيّر لون اللينكات لكل الموقع — بنرجّعه يورث زي الأصل */
+a {
+  color: inherit;
+}
+
+/* بوتستراب بيحط لون نص غامق على .card — ده كان بيخلي نص صفحات DEPI غامق على خلفية غامقة */
+.sec-depi .card {
+  color: inherit;
+}
+
+/* بوتستراب بيسمح للعناصر بالالتفاف، فكانت روابط التنقل بتنزل سطرين */
+.sec-depi .nav {
+  flex-wrap: nowrap;
+}
+
+.sec-depi .link {
+  white-space: nowrap;
+  padding: 0.45rem 0.7rem;
+  font-size: 0.95rem;
+}
+
+/* شريط التنقل لازم يفضل فوق شريط قسم حجز المواعيد (sticky-top = 1020) */
+.sec-depi .bar {
+  z-index: 1030;
+}
+
+/* شريط قسم المواعيد ما يلزقش فوق شريط التنقل الموحّد */
+.sec-slots .stadium-navbar.sticky-top {
+  position: static;
+}
+
+/* لوحة صاحب الملعب: الطول يتحسب بعد شريط التنقل، مش 100vh كاملة */
+.sec-owner > div {
+  min-height: calc(100vh - 72px);
+}
+
+/* قسم تقسيم الفاتورة: خلفية فاتحة ومساحة تحت شريط التنقل */
+.sec-split {
+  min-height: calc(100vh - 72px);
+  padding-bottom: 2rem;
+}

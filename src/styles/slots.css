@@ -1,0 +1,283 @@
+/* ملف مولّد: كل الأنماط مقصورة على .sec-slots */
+/* ---- slots.raw.css ---- */
+.sec-slots {
+  --turf-dark: #062112;
+  --turf-mid: #0d4423;
+  --turf-bright: #166534;
+  --turf-stripe-a: #0b3b1e;
+  --turf-stripe-b: #0e4724;
+  --chalk-line: rgba(255, 255, 255, 0.22);
+  --chalk-strong: rgba(255, 255, 255, 0.45);
+  --floodlight-gold: #facc15;
+  --pitch-neon: #22c55e;
+  --panel-bg: rgba(7, 25, 14, 0.86);
+  --panel-card: rgba(11, 36, 21, 0.9);
+  --panel-border: rgba(255, 255, 255, 0.16);
+}
+.sec-slots {
+  font-family: 'Cairo', system-ui, -apple-system, sans-serif;
+  background-color: var(--turf-dark);
+  color: #f8fafc;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+.sec-slots .stadium-arena {
+  position: relative;
+  min-height: 100vh;
+  background:
+    
+    radial-gradient(ellipse 65% 38% at 15% 0%, rgba(250, 204, 21, 0.18), transparent 70%),
+    radial-gradient(ellipse 65% 38% at 85% 0%, rgba(255, 255, 255, 0.16), transparent 70%),
+    radial-gradient(ellipse 90% 50% at 50% 10%, rgba(34, 197, 94, 0.18), transparent 75%),
+    
+    repeating-linear-gradient(
+      0deg,
+      var(--turf-stripe-a) 0px,
+      var(--turf-stripe-a) 56px,
+      var(--turf-stripe-b) 56px,
+      var(--turf-stripe-b) 112px
+    );
+}
+.sec-slots .pitch-lines-overlay {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  overflow: hidden;
+  opacity: 0.48;
+}
+.sec-slots .pitch-lines-svg {
+  width: 100%;
+  height: 100%;
+  min-height: 100vh;
+}
+.sec-slots .stadium-content {
+  position: relative;
+  z-index: 2;
+}
+.sec-slots .stadium-navbar {
+  background: linear-gradient(180deg, rgba(4, 17, 9, 0.96) 0%, rgba(7, 29, 16, 0.9) 100%);
+  backdrop-filter: blur(12px);
+  border-bottom: 2px solid rgba(34, 197, 94, 0.45);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.45);
+}
+.sec-slots .stadium-hero {
+  background: linear-gradient(135deg, rgba(8, 35, 19, 0.9) 0%, rgba(16, 65, 36, 0.78) 60%, rgba(6, 26, 15, 0.92) 100%);
+  border: 1.5px solid var(--chalk-line);
+  border-radius: 1.25rem;
+  box-shadow:
+    0 20px 45px rgba(0, 0, 0, 0.45),
+    inset 0 0 40px rgba(34, 197, 94, 0.12);
+  backdrop-filter: blur(10px);
+  position: relative;
+  overflow: hidden;
+}
+.sec-slots .stadium-hero::before {
+  content: '';
+  position: absolute;
+  top: -45px;
+  left: -45px;
+  width: 140px;
+  height: 140px;
+  border: 2px dashed rgba(255, 255, 255, 0.18);
+  border-radius: 50%;
+  pointer-events: none;
+}
+.sec-slots .turf-panel {
+  background: var(--panel-bg);
+  border: 1.5px solid var(--panel-border);
+  border-radius: 1rem;
+  backdrop-filter: blur(12px);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+}
+.sec-slots .turf-card {
+  background: var(--panel-card);
+  border: 1.5px solid rgba(255, 255, 255, 0.14);
+  border-radius: 1rem;
+  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+.sec-slots .turf-card:hover {
+  border-color: rgba(34, 197, 94, 0.55);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.45);
+}
+.sec-slots .day-pill {
+  background: rgba(12, 42, 24, 0.85);
+  border: 1.5px solid rgba(255, 255, 255, 0.16);
+  color: #e2e8f0;
+  border-radius: 0.9rem;
+  padding: 0.7rem 0.95rem;
+  min-width: 110px;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+.sec-slots .day-pill:hover:not(:disabled) {
+  border-color: var(--pitch-neon);
+  background: rgba(22, 101, 52, 0.65);
+  transform: translateY(-2px);
+}
+.sec-slots .day-pill.active {
+  background: linear-gradient(135deg, #16a34a 0%, #15803d 100%);
+  border-color: #86efac;
+  color: #ffffff;
+  box-shadow: 0 0 20px rgba(34, 197, 94, 0.42);
+}
+.sec-slots .day-pill:disabled, .sec-slots .day-pill.past-day {
+  background: rgba(15, 23, 42, 0.55);
+  border-color: rgba(148, 163, 184, 0.2);
+  color: #64748b;
+  cursor: not-allowed;
+  opacity: 0.65;
+  text-decoration: line-through;
+}
+.sec-slots .slot-btn {
+  width: 100%;
+  text-align: right;
+  border-radius: 0.85rem;
+  padding: 0.85rem 1rem;
+  border: 1.5px solid rgba(255, 255, 255, 0.18);
+  background: rgba(9, 34, 19, 0.9);
+  color: #f8fafc;
+  transition: all 0.2s ease;
+  position: relative;
+}
+.sec-slots .slot-btn.slot-available {
+  border-color: rgba(34, 197, 94, 0.45);
+  background: linear-gradient(145deg, rgba(16, 62, 34, 0.92), rgba(8, 35, 19, 0.95));
+}
+.sec-slots .slot-btn.slot-available:hover {
+  border-color: #4ade80;
+  transform: translateY(-3px);
+  box-shadow: 0 8px 22px rgba(34, 197, 94, 0.28);
+}
+.sec-slots .slot-btn.slot-needs-players {
+  border-color: rgba(250, 204, 21, 0.55);
+  background: linear-gradient(145deg, rgba(66, 48, 10, 0.72), rgba(14, 38, 22, 0.94));
+}
+.sec-slots .slot-btn.slot-needs-players:hover {
+  border-color: #fde047;
+  transform: translateY(-3px);
+  box-shadow: 0 8px 22px rgba(250, 204, 21, 0.25);
+}
+.sec-slots .slot-btn.slot-booked, .sec-slots .slot-btn:disabled {
+  background: rgba(30, 41, 59, 0.55);
+  border-color: rgba(148, 163, 184, 0.22);
+  color: #94a3b8;
+  cursor: not-allowed;
+  opacity: 0.72;
+  transform: none !important;
+  box-shadow: none !important;
+}
+.sec-slots .price-scoreboard {
+  font-variant-numeric: tabular-nums;
+  background: rgba(2, 12, 6, 0.85);
+  border: 1px solid rgba(34, 197, 94, 0.4);
+  border-radius: 0.65rem;
+  padding: 0.25rem 0.6rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.sec-slots .turf-input, .sec-slots .turf-select {
+  background-color: rgba(5, 22, 12, 0.9) !important;
+  border: 1px solid rgba(255, 255, 255, 0.22) !important;
+  color: #f8fafc !important;
+  border-radius: 0.65rem !important;
+}
+.sec-slots .turf-input:focus, .sec-slots .turf-select:focus {
+  border-color: #4ade80 !important;
+  box-shadow: 0 0 0 0.2rem rgba(34, 197, 94, 0.25) !important;
+}
+.sec-slots .turf-select option {
+  background-color: #072213;
+  color: #f8fafc;
+}
+.sec-slots .stadium-modal .modal-content {
+  background: linear-gradient(165deg, #072112 0%, #0a2e19 100%);
+  color: #f8fafc;
+  border: 1.5px solid rgba(74, 222, 128, 0.35);
+  border-radius: 1.2rem;
+  box-shadow: 0 25px 60px rgba(0, 0, 0, 0.7);
+}
+.sec-slots .stadium-modal .modal-header, .sec-slots .stadium-modal .modal-footer {
+  border-color: rgba(255, 255, 255, 0.14);
+}
+.sec-slots .stadium-modal .btn-close {
+  filter: invert(1) grayscale(100%) brightness(200%);
+}
+.sec-slots .tactical-pitch-box {
+  background:
+    repeating-linear-gradient(
+      90deg,
+      #14532d 0px,
+      #14532d 28px,
+      #166534 28px,
+      #166534 56px
+    );
+  border: 2px solid rgba(255, 255, 255, 0.7);
+  border-radius: 0.85rem;
+  position: relative;
+  min-height: 210px;
+  overflow: hidden;
+  box-shadow: inset 0 0 30px rgba(0, 0, 0, 0.4);
+}
+.sec-slots .match-chat-scroll {
+  max-height: 240px;
+  overflow-y: auto;
+  background: rgba(3, 14, 8, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 0.85rem;
+  padding: 0.75rem;
+}
+.sec-slots .chat-bubble {
+  border-radius: 0.8rem;
+  padding: 0.5rem 0.75rem;
+  max-width: 85%;
+  font-size: 0.9rem;
+}
+.sec-slots .chat-bubble-other {
+  background: rgba(20, 58, 35, 0.9);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+.sec-slots .chat-bubble-me {
+  background: linear-gradient(135deg, #16a34a, #15803d);
+  color: #fff;
+  margin-right: auto;
+}
+.sec-slots .player-chip {
+  background: rgba(12, 43, 25, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 0.75rem;
+  padding: 0.45rem 0.65rem;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.sec-slots .player-chip:hover {
+  border-color: #4ade80;
+  background: rgba(20, 74, 42, 0.95);
+}
+.sec-slots .avatar-circle {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-size: 0.85rem;
+  flex-shrink: 0;
+}
+@keyframes pulseRing {
+  0% {
+    box-shadow: 0 0 0 0 rgba(250, 204, 21, 0.55);
+  }
+  70% {
+    box-shadow: 0 0 0 8px rgba(250, 204, 21, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(250, 204, 21, 0);
+  }
+}
+.sec-slots .pulse-needed {
+  animation: pulseRing 2s infinite;
+}

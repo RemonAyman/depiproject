@@ -1,0 +1,21 @@
+/* ملف مولّد: كل الأنماط مقصورة على .sec-owner */
+/* ---- owner.raw.css ---- */
+@layer base {
+.sec-owner {
+    font-family: 'Cairo', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  }
+}
+.sec-owner ::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.sec-owner ::-webkit-scrollbar-track {
+  background: transparent;
+}
+.sec-owner ::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 9999px;
+}
+.sec-owner .dark ::-webkit-scrollbar-thumb {
+  background: #334155;
+}

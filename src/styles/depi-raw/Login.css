@@ -1,0 +1,265 @@
+/* أنماط صفحة تسجيل الدخول - منقول من التصميم الأصلي */
+
+.page {
+  width: min(460px, 100%);
+  min-height: 100vh;
+  margin-inline: auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 1.5rem;
+}
+
+.login-logo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  margin-bottom: 1.25rem;
+  font-size: 1.7rem;
+  font-weight: 900;
+}
+.mark {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: var(--pitch);
+  color: #fff;
+  font-size: 1.2rem;
+}
+
+.page .card {
+  position: relative;
+  padding: 1.75rem;
+  border-radius: 20px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.5);
+}
+
+.tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.3rem;
+  padding: 0.3rem;
+  margin-bottom: 1.5rem;
+  border-radius: 999px;
+  background: var(--bg);
+}
+.tab {
+  padding: 0.55rem;
+  border-radius: 999px;
+  text-align: center;
+  font-weight: 700;
+  color: var(--muted, #9db3a4);
+  cursor: pointer;
+  transition: 0.2s;
+  background: none;
+  border: 0;
+  font-family: inherit;
+  font-size: inherit;
+}
+.tab.active {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.page h1 {
+  font-size: 1.6rem;
+  font-weight: 800;
+}
+.hint {
+  margin: 0.25rem 0 1.25rem;
+  color: var(--muted, #9db3a4);
+  font-size: 0.95rem;
+}
+
+.roles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+  margin-bottom: 1.1rem;
+}
+.role {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.2rem;
+  padding: 0.9rem 0.5rem;
+  border: 2px solid var(--border);
+  border-radius: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: 0.2s;
+  background: none;
+  color: inherit;
+  font-family: inherit;
+  font-size: inherit;
+}
+.role i {
+  font-size: 1.4rem;
+  color: var(--muted, #9db3a4);
+}
+.role:hover {
+  border-color: var(--accent);
+}
+.role.active {
+  border-color: var(--accent);
+  background: var(--chip, #16301f);
+}
+.role.active i {
+  color: var(--accent);
+}
+
+.page .field {
+  display: grid;
+  gap: 0.9rem;
+}
+.page .field label {
+  display: block;
+  margin-bottom: 0.25rem;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--muted, #9db3a4);
+}
+.page .field input,
+.page .field select {
+  width: 100%;
+  height: 48px;
+  padding: 0 0.9rem;
+  border-radius: 10px;
+  border: 1.5px solid var(--border);
+  background: var(--bg);
+  transition: 0.2s;
+}
+.page .field input:hover,
+.page .field select:hover {
+  border-color: var(--accent);
+}
+.page .field input:focus,
+.page .field select:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--chip, #16301f);
+}
+.page .field input.invalid,
+.page .field select.invalid {
+  border-color: var(--red, #ff7b7b);
+}
+
+.pass-wrap {
+  position: relative;
+}
+.pass-wrap input {
+  padding-inline-end: 3rem;
+}
+.eye {
+  position: absolute;
+  top: 50%;
+  inset-inline-end: 0.5rem;
+  transform: translateY(-50%);
+  background: none;
+  border: 0;
+  color: var(--muted, #9db3a4);
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+}
+.eye:hover {
+  color: var(--accent);
+}
+
+.page .error {
+  color: var(--red, #ff7b7b);
+  font-size: 0.85rem;
+  margin-top: 0.2rem;
+}
+
+.forgot {
+  justify-self: end;
+  font-size: 0.9rem;
+  color: var(--accent);
+}
+.forgot:hover {
+  text-decoration: underline;
+}
+
+.page .btn {
+  height: 50px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 800;
+  font-size: 1.05rem;
+  transition: 0.2s;
+  font-family: inherit;
+}
+.page .btn:hover {
+  background: var(--accent-hover);
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(27, 138, 75, 0.35);
+}
+.page .btn:active {
+  transform: scale(0.98);
+}
+
+.success {
+  background: rgba(47, 184, 103, 0.12);
+  border: 1px solid var(--accent);
+  color: #b9ecca;
+  padding: 0.7rem 1rem;
+  border-radius: 10px;
+  font-size: 0.95rem;
+  font-weight: 500;
+}
+
+.back {
+  display: block;
+  margin-top: 1.25rem;
+  text-align: center;
+  color: var(--muted, #9db3a4);
+  font-size: 0.95rem;
+}
+.back:hover {
+  color: var(--accent);
+}
+
+.page .sh-btn {
+  width: 100%;
+  height: 50px;
+  border: 0;
+  font-weight: 800;
+  font-size: 1.05rem;
+}
+
+.page .pass-slot {
+  position: relative;
+}
+
+.page .pass-slot input {
+  padding-inline-end: 3rem;
+}
+
+.page .pass-slot .eye {
+  top: 34px;
+  transform: none;
+}
+
+@media (max-width: 480px) {
+  .page {
+    padding: 1rem;
+  }
+  .page .card {
+    padding: 1.25rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
+}
