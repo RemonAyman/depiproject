@@ -81,7 +81,7 @@ export function AuthProvider({ children }) {
       name: (userData.name || "").trim(),
       email,
       phone: (userData.phone || "").trim(),
-      password: userData.password,
+      password: (userData.password || '').trim(),
       role: userData.role,
       fieldName: (userData.fieldName || "").trim(),
       city: userData.city || "",
@@ -100,7 +100,7 @@ export function AuthProvider({ children }) {
     const found = users.find(
       (user) =>
         (user.email || "").toLowerCase() === (email || "").trim().toLowerCase() &&
-        user.password === password,
+        user.password === (password || '').trim(),
     );
 
     if (!found) {
