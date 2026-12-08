@@ -236,3 +236,17 @@ html[data-theme='light'] .depi-nav-wrap .burger {
   border-color: rgba(14, 33, 24, 0.18);
   background-color: rgba(14, 33, 24, 0.04);
 }
+
+/* حقول الإدخال في قسم التقسيم في الوضع الغامق */
+html[data-theme='dark'] .sec-split input,
+html[data-theme='dark'] .sec-split select,
+html[data-theme='dark'] .sec-split textarea {
+  background-color: #101d16 !important;
+  color: #e8f1ea !important;
+  border: 1px solid #24352b !important;
+}
+
+html[data-theme='dark'] .sec-split input::placeholder,
+html[data-theme='dark'] .sec-split textarea::placeholder {
+  color: #7f9689 !important;
+}
