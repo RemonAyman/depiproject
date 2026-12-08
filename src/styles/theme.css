@@ -189,3 +189,24 @@ html[data-theme='light'] .sec-owner aside {
     font-size: 13px;
   }
 }
+
+/* شريط التنقل: تضييق المسافات على الشاشات المتوسطة عشان أزرار الحساب ما تخرجش بره الشاشة */
+@media (max-width: 1600px) {
+  .depi-nav-wrap {
+    max-width: 100%;
+  }
+
+  .depi-nav-wrap .link {
+    padding-inline: 0.55rem;
+    font-size: 0.95rem;
+  }
+
+  .depi-nav-wrap .links {
+    gap: 0.1rem;
+  }
+
+  .depi-nav-wrap .tools {
+    gap: 0.5rem;
+    min-width: 0;
+  }
+}
