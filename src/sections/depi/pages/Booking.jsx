@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { fields } from "../data/homeData.js";
 import { useAuth } from "../context/AuthContext.jsx";
@@ -86,6 +86,14 @@ export default function Booking() {
   const [payment, setPayment] = useState("cash");
   const [proof, setProof] = useState(null);
   const [proofBusy, setProofBusy] = useState(false);
+  const errorRef = useRef(null);
+
+  // رسالة الخطأ بتظهر جنب زرار التأكيد — لو اللاعب تحت خالص لازم يشوفها
+  useEffect(() => {
+    if (error && errorRef.current) {
+      errorRef.current.scrollIntoView({ block: "center", behavior: "smooth" });
+    }
+  }, [error]);
 
   const field =
     fields.find((item) => String(item.id) === String(fieldId)) || fields[0];
@@ -267,7 +275,6 @@ export default function Booking() {
               icon="fa-regular fa-calendar"
               value={date}
               min={today}
-              error={error}
               onChange={(event) => {
                 setDate(event.target.value);
                 setSlot("");
@@ -295,6 +302,12 @@ export default function Booking() {
                 );
               })}
             </div>
+
+            {!date ? (
+              <p className="desc" style={{ marginTop: "0.6rem" }}>
+                اختَر تاريخ الحجز الأول عشان المواعيد المتاحة تفتح.
+              </p>
+            ) : null}
 
             <div className="sh-pay" style={{ marginTop: "1.5rem" }}>
               <p className="desc" style={{ marginBottom: "0.5rem" }}>طريقة الدفع</p>
@@ -342,6 +355,16 @@ export default function Booking() {
             </div>
 
             <div style={{ marginTop: "1.25rem" }}>
+              {error ? (
+                <p
+                  className="sh-error"
+                  role="alert"
+                  ref={errorRef}
+                  style={{ marginBottom: "0.75rem" }}
+                >
+                  {error}
+                </p>
+              ) : null}
               <Button type="button" onClick={openConfirm}>
                 تأكيد الحجز
               </Button>
