@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AuthProvider } from './sections/depi/context/AuthContext.jsx';
 import ProtectedRoute from './sections/depi/shared/components/ProtectedRoute.jsx';
 import Navbar from './sections/depi/shared/components/Navbar.jsx';
+import ThemeToggle from './shell/ThemeToggle.jsx';
 import Footer from './sections/depi/shared/components/Footer.jsx';
 
 import Home from './sections/depi/pages/Home.jsx';
@@ -41,6 +42,7 @@ export default function App() {
   return (
     <AuthProvider>
       <QueryClientProvider client={queryClient}>
+        <ThemeToggle />
         {/* شريط التنقل المشترك — فوق كل الصفحات */}
         <div className="sec-depi depi-nav-wrap">
           <Navbar />

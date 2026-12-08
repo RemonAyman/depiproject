@@ -1,0 +1,140 @@
+/* ===========================================================
+   ثيم واحد للموقع كله (فاتح / غامق)
+   كل قسم من الأقسام الخمسة عنده متغيرات ألوان خاصة بيه،
+   فبدل ما نعيد كتابة ستايلات كل قسم، بنبدّل المتغيرات بس.
+   =========================================================== */
+
+html[data-theme='light'] {
+  color-scheme: light;
+  background-color: #f4f7f5;
+}
+
+html[data-theme='dark'] {
+  color-scheme: dark;
+}
+
+
+/* خلفية الصفحة والنص الأساسي (قسم المواعيد بيعرّفهم على body لكل الموقع) */
+html[data-theme='light'] body {
+  background-color: #f4f7f5;
+  color: #0e2118;
+}
+
+html[data-theme='dark'] body {
+  background-color: #08140d;
+  color: #eaf3ec;
+}
+
+/* ---------- القسم الأساسي (الرئيسية / الدخول / الحجز / حسابي) ---------- */
+html[data-theme='light'] .sec-depi {
+  --bg: #f4f7f5;
+  --surface: #ffffff;
+  --surface-2: #eef4f0;
+  --text: #0e2118;
+  --text-muted: #566e60;
+  --border: #d8e5dc;
+  --nav-bg: rgba(255, 255, 255, 0.92);
+  --chip-bg: #e3f3ea;
+  --chip-text: #17603a;
+  --dark-section: #eaf2ec;
+  --turf: #e6f0e9;
+  --shadow: 0 6px 24px rgba(15, 40, 25, 0.12);
+  --shadow-lg: 0 14px 40px rgba(15, 40, 25, 0.18);
+  --on-accent: #05130b;
+  color: var(--text);
+  background-color: var(--bg);
+}
+
+/* ---------- قسم البحث والخريطة ---------- */
+html[data-theme='light'] .sec-explore {
+  --bg: #f4f7f5;
+  --surface: #ffffff;
+  --surface-2: #eef4f0;
+  --input-bg: #ffffff;
+  --input-border: #d8e5dc;
+  --nav-bg: rgba(255, 255, 255, 0.92);
+  --border: #dbe7e0;
+  --border-hover: #1b8a4b;
+  --chip-bg: #e3f3ea;
+  --chip-text: #17603a;
+  --text: #0e2118;
+  --text-muted: #566e60;
+  --turf: #e6f0e9;
+  --shadow: 0 6px 24px rgba(15, 40, 25, 0.12);
+  --shadow-lg: 0 14px 40px rgba(15, 40, 25, 0.18);
+  color: var(--text);
+  background-color: var(--bg);
+}
+
+/* ---------- قسم تقسيم الفاتورة واللوبي (الأصل فاتح، بنعمل الغامق) ---------- */
+html[data-theme='dark'] .sec-split {
+  --bg: #0b1410;
+  --text: #e8f1ea;
+  --gray: #9db3a4;
+  --border: #24352b;
+  --green-light: rgba(34, 197, 94, 0.14);
+  --yellow-light: rgba(250, 204, 21, 0.14);
+  color: var(--text);
+  background-color: var(--bg);
+}
+
+html[data-theme='dark'] .sec-split .card,
+html[data-theme='dark'] .sec-split .navbar,
+html[data-theme='dark'] .sec-split .list-group-item {
+  background-color: #101d16;
+  color: var(--text);
+  border-color: var(--border);
+}
+
+/* ---------- قسم المواعيد (أرضية الملعب) ---------- */
+html[data-theme='light'] .sec-slots {
+  --panel-bg: rgba(255, 255, 255, 0.92);
+  --panel-card: rgba(244, 248, 245, 0.95);
+  --panel-border: rgba(15, 40, 25, 0.16);
+  color: #0e2118;
+}
+
+/* ---------- لوحة صاحب الملعب (بتستخدم Tailwind dark:) ---------- */
+html[data-theme='light'] .sec-owner {
+  color-scheme: light;
+}
+
+/* ---------- زرار تبديل الثيم ---------- */
+.theme-toggle {
+  position: fixed;
+  inset-inline-start: 18px;
+  inset-block-end: 18px;
+  z-index: 2000;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border-radius: 999px;
+  border: 1px solid var(--border, #2a3f31);
+  background: var(--surface, #10231a);
+  color: var(--text, #eaf3ec);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.theme-toggle:hover {
+  transform: translateY(-1px);
+}
+
+.theme-toggle:focus-visible {
+  outline: 3px solid #2fb867;
+  outline-offset: 2px;
+}
+
+@media (max-width: 480px) {
+  .theme-toggle {
+    inset-inline-start: 12px;
+    inset-block-end: 12px;
+    padding: 8px 12px;
+    font-size: 13px;
+  }
+}

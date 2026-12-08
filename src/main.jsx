@@ -15,8 +15,13 @@ import './styles/explore.css';
 import './styles/slots.css';
 import './styles/split.css';
 import './styles/owner.css';
+import './styles/theme.css';
 
 import App from './App.jsx';
+import { initTheme } from './theme.js';
+
+// الثيم بيتقرأ ويتطبق قبل أول رسم
+initTheme();
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

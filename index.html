@@ -4,6 +4,21 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script>
+      // الثيم المختار بيتطبق قبل أول رسم عشان الصفحة ما ترمشش بلون تاني
+      (function () {
+        try {
+          var saved = localStorage.getItem('malabak_theme');
+          if (saved !== 'light' && saved !== 'dark') saved = 'dark';
+          var root = document.documentElement;
+          root.dataset.theme = saved;
+          if (saved === 'dark') root.classList.add('dark');
+          root.style.colorScheme = saved;
+        } catch (error) {
+          document.documentElement.dataset.theme = 'dark';
+        }
+      })();
+    </script>
     <title>ملعبك | احجز ملعب كرة القدم وقسّم الفاتورة مع أصحابك</title>
     <meta
       name="description"

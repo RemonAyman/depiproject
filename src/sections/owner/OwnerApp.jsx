@@ -20,7 +20,8 @@ import { formatHour, formatEGP } from './utils/formatters';
 import { buildOwnerSeedFromSite } from '../../shell/siteStore.js';
 
 const STORAGE_KEY = 'malaeb_owner_dashboard_v2';
-const THEME_KEY = 'malaeb_owner_theme';
+// نفس مفتاح ثيم الموقع كله — اللوحة بتمشي مع باقي الصفحات
+const THEME_KEY = 'malabak_theme';
 
 function loadSavedState() {
   try {
