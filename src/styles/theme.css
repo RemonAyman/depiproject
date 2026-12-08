@@ -250,3 +250,35 @@ html[data-theme='dark'] .sec-split input::placeholder,
 html[data-theme='dark'] .sec-split textarea::placeholder {
   color: #7f9689 !important;
 }
+
+/* أزرار قسم التقسيم في الوضع الغامق: الثانوي والخطير والأساسي */
+html[data-theme='dark'] .sec-split .btn {
+  background-color: #16281d !important;
+  color: #e8f1ea !important;
+  border: 1px solid #2b4433 !important;
+}
+
+html[data-theme='dark'] .sec-split .btn:hover {
+  background-color: #1d3527 !important;
+}
+
+html[data-theme='dark'] .sec-split .btn-primary {
+  background-color: #16a34a !important;
+  color: #ffffff !important;
+  border-color: transparent !important;
+}
+
+html[data-theme='dark'] .sec-split .btn-primary:hover {
+  background-color: #15803d !important;
+}
+
+html[data-theme='dark'] .sec-split .btn.danger {
+  background-color: #dc2626 !important;
+  color: #ffffff !important;
+  border-color: transparent !important;
+}
+
+html[data-theme='dark'] .sec-split a.btn,
+html[data-theme='dark'] .sec-split button.btn {
+  text-decoration: none;
+}
