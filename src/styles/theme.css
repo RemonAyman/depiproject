@@ -99,6 +99,57 @@ html[data-theme='light'] .sec-owner {
   color-scheme: light;
 }
 
+
+/* ---------- لوحة صاحب الملعب: أسطح غامقة مقروءة في الوضع الغامق ---------- */
+/* الستايل الأصلي بيعتمد على أدوات Tailwind فاتحة (bg-white / text-slate-900)،
+   وdark: مش بتغلب عليها بعد ما الـCSS اتقصّر على القسم، فبنبدّلها هنا. */
+html[data-theme='dark'] .sec-owner aside {
+  background-color: #0b1220 !important;
+  color: #e2e8f0 !important;
+  border-color: #1e293b !important;
+}
+
+html[data-theme='dark'] .sec-owner .bg-white,
+html[data-theme='dark'] .sec-owner .bg-slate-50 {
+  background-color: #0f172a !important;
+}
+
+html[data-theme='dark'] .sec-owner .bg-slate-100,
+html[data-theme='dark'] .sec-owner .bg-slate-200 {
+  background-color: #1e293b !important;
+}
+
+html[data-theme='dark'] .sec-owner .text-slate-900,
+html[data-theme='dark'] .sec-owner .text-slate-800,
+html[data-theme='dark'] .sec-owner .text-slate-700 {
+  color: #e8eef6 !important;
+}
+
+html[data-theme='dark'] .sec-owner .text-slate-600,
+html[data-theme='dark'] .sec-owner .text-slate-500 {
+  color: #9fb0c3 !important;
+}
+
+html[data-theme='dark'] .sec-owner .border-slate-200,
+html[data-theme='dark'] .sec-owner .border-slate-100 {
+  border-color: #1e293b !important;
+}
+
+html[data-theme='dark'] .sec-owner .divide-slate-200 > * + * {
+  border-color: #1e293b !important;
+}
+
+/* منع الشريط الأفقي الزايد في اللوحة */
+.sec-owner {
+  overflow-x: clip;
+}
+
+html[data-theme='light'] .sec-owner aside {
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+  border-color: #e2e8f0 !important;
+}
+
 /* ---------- زرار تبديل الثيم ---------- */
 .theme-toggle {
   position: fixed;
