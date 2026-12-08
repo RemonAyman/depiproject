@@ -16,6 +16,7 @@ import MyBookingsOffcanvas from './components/MyBookingsOffcanvas';
 import PitchScheduleList from './components/PitchScheduleList';
 import StadiumBackdrop from './components/StadiumBackdrop';
 import { PITCHES, generateInitialSlots } from './data/pitchesData';
+import { useAuth } from '../depi/context/AuthContext';
 import {
   getNext7Days,
   getTodayStr,
@@ -77,7 +78,23 @@ export default function App({ disablePersistence = false }) {
     return [];
   });
 
+  const { currentUser } = useAuth();
   const [user, setUser] = useState(null);
+
+  // One account for the whole site: a signed-in visitor is already the slots
+  // user, so this section never asks for a second login.
+  useEffect(() => {
+    if (currentUser) {
+      setUser({
+        id: currentUser.id || currentUser.email || currentUser.phone,
+        name: currentUser.name || currentUser.email,
+        handle: currentUser.phone || currentUser.email || '',
+        position: 'لاعب',
+      });
+    } else {
+      setUser(null);
+    }
+  }, [currentUser]);
   const [showLoginModal, setShowLoginModal] = useState(false);
   const [pendingIntent, setPendingIntent] = useState(null);
 
