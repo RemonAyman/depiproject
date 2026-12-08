@@ -5,6 +5,7 @@ import BookingsPage from './pages/BookingsPage';
 import SplitBillPage from './pages/SplitBillPage';
 import PaymentPage from './pages/PaymentPage';
 import LobbiesPage from './pages/LobbiesPage';
+import { useAuth } from '../depi/context/AuthContext.jsx';
 import CreateLobbyPage from './pages/CreateLobbyPage';
 
 const USERS = [
@@ -19,18 +20,30 @@ const USERS = [
 const USER_KEY = 'splitUserId';
 
 export default function SplitRoutes() {
-  const [user, setUser] = useState(() => {
-    let savedId = null;
+  const { currentUser } = useAuth();
+
+  // اللاعب اللي عامل حساب وداخل الموقع هو المستخدم الحالي هنا،
+  // وأصحابه اللي في القائمة بيقدر يبدل بينهم عشان يجرب تقسيم الفاتورة.
+  const me = currentUser
+    ? {
+        id: `me-${(currentUser.email || currentUser.phone || 'user').toLowerCase()}`,
+        name: currentUser.name || 'أنا',
+      }
+    : null;
+  const users = me ? [me, ...USERS] : USERS;
+
+  const [selectedId, setSelectedId] = useState(() => {
     try {
-      savedId = localStorage.getItem(USER_KEY);
+      return localStorage.getItem(USER_KEY);
     } catch {
-      savedId = null;
+      return null;
     }
-    return USERS.find((item) => item.id === savedId) || USERS[0];
   });
 
+  const user = users.find((item) => item.id === selectedId) || me || users[0];
+
   function changeUser(newUser) {
-    setUser(newUser);
+    setSelectedId(newUser.id);
     try {
       localStorage.setItem(USER_KEY, newUser.id);
     } catch {
@@ -40,7 +53,7 @@ export default function SplitRoutes() {
 
   return (
     <>
-      <SplitNavbar users={USERS} user={user} onChangeUser={changeUser} />
+      <SplitNavbar users={users} user={user} onChangeUser={changeUser} />
       <main className="container">
         <Routes>
           <Route index element={<BookingsPage user={user} />} />

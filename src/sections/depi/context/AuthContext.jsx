@@ -20,35 +20,41 @@ function toSession(user) {
   return session;
 }
 
-// حسابات تجريبية عشان تقدر تجرب الموقع من غير تسجيل:
-// لاعب: player@mal3ab.app / player1234 — صاحب ملعب: owner@mal3ab.app / owner1234
-const DEMO_USERS = [
-  {
-    name: "صاحب ملعب النصر",
-    email: "owner@mal3ab.app",
-    phone: "01000000000",
-    password: "owner1234",
-    role: "owner",
-    fieldName: "ملعب النصر",
-    city: "القاهرة",
-    address: "مدينة نصر - شارع عباس العقاد",
-  },
-  {
-    name: "لاعب تجريبي",
-    email: "player@mal3ab.app",
-    phone: "01100000000",
-    password: "player1234",
-    role: "player",
-    fieldName: "",
-    city: "",
-    address: "",
-  },
-];
+// حساب صاحب الملعب بس هو اللي بيتزرع جاهز (الحساب بتاع صاحب المشروع).
+// حساب اللاعب مش بيتزرع — أي زائر بيعمل حسابه بنفسه من صفحة التسجيل.
+const OWNER_ACCOUNT = {
+  name: "صاحب ملعب النصر",
+  email: "owner@mal3ab.app",
+  phone: "01000000000",
+  password: "owner1234",
+  role: "owner",
+  fieldName: "ملعب النصر",
+  city: "القاهرة",
+  address: "مدينة نصر - شارع عباس العقاد",
+};
+
+// حسابات اللاعبين القديمة اللي اتزرعت في نسخ سابقة — بنشيلها لو لسه موجودة
+const LEGACY_DEMO_EMAILS = ["player@mal3ab.app"];
 
 function seedDemoUsers() {
   try {
-    if (localStorage.getItem(USERS_KEY)) return;
-    localStorage.setItem(USERS_KEY, JSON.stringify(DEMO_USERS));
+    const raw = localStorage.getItem(USERS_KEY);
+    if (!raw) {
+      localStorage.setItem(USERS_KEY, JSON.stringify([OWNER_ACCOUNT]));
+      return;
+    }
+    const users = JSON.parse(raw);
+    if (!Array.isArray(users)) return;
+    const cleaned = users.filter(
+      (user) => !LEGACY_DEMO_EMAILS.includes((user.email || "").toLowerCase()),
+    );
+    const hasOwner = cleaned.some(
+      (user) => (user.email || "").toLowerCase() === OWNER_ACCOUNT.email,
+    );
+    const next = hasOwner ? cleaned : [OWNER_ACCOUNT, ...cleaned];
+    if (next.length !== users.length) {
+      localStorage.setItem(USERS_KEY, JSON.stringify(next));
+    }
   } catch {
     // التخزين مش متاح — المستخدم يقدر يعمل حساب بنفسه
   }
