@@ -330,71 +330,6 @@ export default function App({ disablePersistence = false }) {
       <StadiumBackdrop />
 
       <div className="stadium-content">
-        {/* Top Scoreboard Navbar */}
-        <Navbar expand="lg" className="stadium-navbar py-2 sticky-top">
-          <Container>
-            <Navbar.Brand className="text-white fw-black d-flex align-items-center gap-2">
-              <span
-                className="d-inline-flex align-items-center justify-content-center rounded-circle bg-success text-white"
-                style={{ width: 36, height: 36 }}
-              >
-                <i className="bi bi-dribbble" />
-              </span>
-              <span>ملعبك</span>
-              <Badge bg="warning" text="dark" style={{ fontSize: '0.7rem' }}>
-                حجز الملاعب
-              </Badge>
-            </Navbar.Brand>
-
-            <div className="d-flex align-items-center gap-2">
-              <Button
-                variant="outline-warning"
-                size="sm"
-                className="fw-semibold"
-                data-testid="my-bookings-btn"
-                onClick={() => setShowMyBookings(true)}
-              >
-                <i className="bi bi-ticket-perforated ms-1" />
-                حجوزاتي{' '}
-                <Badge bg="warning" text="dark" pill>
-                  {myBookings.length}
-                </Badge>
-              </Button>
-
-              {user ? (
-                <div className="d-flex align-items-center gap-2">
-                  <Badge bg="success" className="py-2 px-3">
-                    <i className="bi bi-person-check ms-1" />
-                    {user.name}
-                  </Badge>
-                  <Button
-                    variant="outline-light"
-                    size="sm"
-                    onClick={() => {
-                      logout();
-                      setUser(null);
-                    }}
-                  >
-                    خروج
-                  </Button>
-                </div>
-              ) : (
-                <Button
-                  variant="success"
-                  size="sm"
-                  className="fw-bold"
-                  data-testid="navbar-login-btn"
-                  onClick={() => {
-                    window.location.assign('/login?next=%2Fslots');
-                  }}
-                >
-                  <i className="bi bi-box-arrow-in-left ms-1" />
-                  تسجيل الدخول
-                </Button>
-              )}
-            </div>
-          </Container>
-        </Navbar>
 
         <Container className="py-4">
           {/* Stadium Pitch Hero Banner */}
@@ -414,10 +349,29 @@ export default function App({ disablePersistence = false }) {
               </div>
 
               <div className="d-flex flex-column align-items-end gap-2">
+                <Button
+                  variant="outline-warning"
+                  size="sm"
+                  className="fw-semibold"
+                  data-testid="my-bookings-btn"
+                  onClick={() => setShowMyBookings(true)}
+                >
+                  <i className="bi bi-ticket-perforated ms-1" />
+                  حجوزاتي{' '}
+                  <Badge bg="warning" text="dark" pill>
+                    {myBookings.length}
+                  </Badge>
+                </Button>
                 <div className="price-scoreboard px-3 py-2">
                   <i className="bi bi-shield-check text-success" />
                   <span className="small text-white">حجز فوري + قفل الموعد</span>
                 </div>
+                {user && (
+                  <span className="small text-white-50">
+                    <i className="bi bi-person-check ms-1" />
+                    {user.name}
+                  </span>
+                )}
               </div>
             </div>
           </header>
