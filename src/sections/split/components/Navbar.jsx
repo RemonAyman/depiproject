@@ -1,11 +1,7 @@
 import { NavLink } from 'react-router-dom';
 
-export default function Navbar({ users, user, onChangeUser }) {
-  function handleChange(e) {
-    const selected = users.find((u) => u.id === e.target.value);
-    onChangeUser(selected);
-  }
-
+// شريط قسم تقسيم الفاتورة — بيعرض المستخدم الحقيقي اللي داخل بحسابه
+export default function Navbar({ user }) {
   return (
     <header className="navbar">
       <div className="navbar-inner">
@@ -17,17 +13,7 @@ export default function Navbar({ users, user, onChangeUser }) {
           <NavLink to="/split/lobbies">اللوبيهات</NavLink>
         </div>
 
-        {/* للتجربة بس: تبديل المستخدم */}
-        <label className="muted">
-          داخل باسم:{' '}
-          <select value={user.id} onChange={handleChange}>
-            {users.map((u) => (
-              <option key={u.id} value={u.id}>
-                {u.name}
-              </option>
-            ))}
-          </select>
-        </label>
+        <span className="muted">داخل باسم: {user.name}</span>
       </div>
     </header>
   );

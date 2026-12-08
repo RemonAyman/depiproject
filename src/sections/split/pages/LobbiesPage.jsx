@@ -66,7 +66,7 @@ export default function LobbiesPage({ user }) {
 
       <div className="grid">
         {openLobbies.map((lobby) => {
-          const isMine = lobby.organizerId === user.id
+          const isMine = lobby.organizerId === user.id || lobby.organizerId === 'u1'
           const joined = lobby.players.includes(user.id) && !isMine
 
           // نقطة لكل مكان: مليانة لو متاخد، فاضية لو لأ

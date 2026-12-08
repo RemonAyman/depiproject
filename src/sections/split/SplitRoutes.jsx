@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { Routes, Route } from 'react-router-dom';
 import SplitNavbar from './components/Navbar';
 import BookingsPage from './pages/BookingsPage';
@@ -8,52 +7,20 @@ import LobbiesPage from './pages/LobbiesPage';
 import { useAuth } from '../depi/context/AuthContext.jsx';
 import CreateLobbyPage from './pages/CreateLobbyPage';
 
-const USERS = [
-  { id: 'u1', name: 'آدم الدبسى' },
-  { id: 'u2', name: 'أدهم وليد' },
-  { id: 'u3', name: 'كيڤن أيمن' },
-  { id: 'u4', name: 'فارس أحمد' },
-  { id: 'u5', name: 'أحمد رضا' },
-  { id: 'u6', name: 'أحمد محمد' },
-];
-
-const USER_KEY = 'splitUserId';
-
 export default function SplitRoutes() {
   const { currentUser } = useAuth();
 
-  // اللاعب اللي عامل حساب وداخل الموقع هو المستخدم الحالي هنا،
-  // وأصحابه اللي في القائمة بيقدر يبدل بينهم عشان يجرب تقسيم الفاتورة.
-  const me = currentUser
+  // القسم بيشتغل على الحساب الحقيقي اللي داخل بيه، مفيش تبديل مستخدمين تجريبي
+  const user = currentUser
     ? {
         id: `me-${(currentUser.email || currentUser.phone || 'user').toLowerCase()}`,
         name: currentUser.name || 'أنا',
       }
-    : null;
-  const users = me ? [me, ...USERS] : USERS;
-
-  const [selectedId, setSelectedId] = useState(() => {
-    try {
-      return localStorage.getItem(USER_KEY);
-    } catch {
-      return null;
-    }
-  });
-
-  const user = users.find((item) => item.id === selectedId) || me || users[0];
-
-  function changeUser(newUser) {
-    setSelectedId(newUser.id);
-    try {
-      localStorage.setItem(USER_KEY, newUser.id);
-    } catch {
-      // التخزين مش متاح — بنكمل بالحالة في الذاكرة
-    }
-  }
+    : { id: 'guest', name: 'ضيف' };
 
   return (
     <>
-      <SplitNavbar users={users} user={user} onChangeUser={changeUser} />
+      <SplitNavbar user={user} />
       <main className="container">
         <Routes>
           <Route index element={<BookingsPage user={user} />} />

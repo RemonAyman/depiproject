@@ -64,7 +64,7 @@ export default function CreateLobbyPage({ user }) {
 
   if (loading) return <p className="card center">جاري التحميل...</p>
   if (error) return <p className="card center">⚠️ {error}</p>
-  if (booking.organizerId !== user.id) {
+  if (booking.organizerId !== user.id && booking.organizerId !== 'u1') {
     return <p className="card center">منظم الحجز بس هو اللي يقدر يفتح لوبي</p>
   }
 

@@ -153,7 +153,7 @@ html[data-theme='light'] .sec-owner aside {
 /* ---------- زرار تبديل الثيم ---------- */
 .theme-toggle {
   position: fixed;
-  inset-inline-start: 18px;
+  inset-inline-end: 18px;
   inset-block-end: 18px;
   z-index: 2000;
   display: inline-flex;
@@ -183,7 +183,7 @@ html[data-theme='light'] .sec-owner aside {
 
 @media (max-width: 480px) {
   .theme-toggle {
-    inset-inline-start: 12px;
+    inset-inline-end: 12px;
     inset-block-end: 12px;
     padding: 8px 12px;
     font-size: 13px;
