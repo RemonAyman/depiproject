@@ -113,7 +113,7 @@ export const cities = [
   { gov: "الإسكندرية", count: "41 ملعب", img: "https://images.unsplash.com/photo-1568322445389-f64ac2515020?auto=format&fit=crop&w=800&q=75" },
   { gov: "الجيزة", count: "52 ملعب", img: "https://images.unsplash.com/photo-1539650116574-8efeb43e2750?auto=format&fit=crop&w=800&q=75" },
   { gov: "المنصورة", count: "18 ملعب", img: "https://images.unsplash.com/photo-1517649763962-0c623066013b?auto=format&fit=crop&w=800&q=75" },
-  { gov: "طنطا", count: "12 ملعب", img: "https://images.unsplash.com/photo-1508098682722-e99c43a406b2?auto=format&fit=crop&w=800&q=75" },
+  { gov: "طنطا", count: "12 ملعب", img: "https://images.unsplash.com/photo-1526232761682-d26e03ac148e?auto=format&fit=crop&w=800&q=75" },
   { gov: "الزقازيق", count: "14 ملعب", img: "https://images.unsplash.com/photo-1522778119026-d647f0596c20?auto=format&fit=crop&w=800&q=75" },
 ];
 

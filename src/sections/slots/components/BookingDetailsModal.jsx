@@ -61,6 +61,8 @@ export default function BookingDetailsModal({
   if (!slot || !pitch) return null;
 
   const isBooked = slot.status === 'booked';
+  // انضمام لتقسيمة مفتوحة: الحكم والتصوير بيتقفلوا على اختيارات صاحب الحجز
+  const extrasLocked = bookingType === 'join_spot' && slot.status === 'needs_players';
   const remainingPlayers = Math.max(0, slot.totalCapacity - slot.joinedPlayers.length);
   const pricing = calculateBookingPrice({
     format: slot.format,
@@ -284,7 +286,12 @@ export default function BookingDetailsModal({
                       name="bookingType"
                       label={`انضمام كلاعب واحد (${pricing.perPlayerPrice} ج.م نصيب الفرد)`}
                       checked={bookingType === 'join_spot'}
-                      onChange={() => setBookingType('join_spot')}
+                      onChange={() => {
+                        setBookingType('join_spot');
+                        // الانضمام بيمشي على اختيارات صاحب الحجز: حكم وتصوير زي ما هما
+                        setHasReferee(Boolean(slot.hasReferee));
+                        setIsFilmed(Boolean(slot.isFilmed));
+                      }}
                       className="small mb-1"
                     />
                     <Form.Check
@@ -312,7 +319,7 @@ export default function BookingDetailsModal({
                         </span>
                       }
                       checked={hasReferee}
-                      disabled={isBooked}
+                      disabled={isBooked || extrasLocked}
                       onChange={(e) => setHasReferee(e.target.checked)}
                     />
                     <Badge bg={hasReferee ? 'info' : 'secondary'} text={hasReferee ? 'dark' : 'light'}>
@@ -331,7 +338,7 @@ export default function BookingDetailsModal({
                         </span>
                       }
                       checked={isFilmed}
-                      disabled={isBooked}
+                      disabled={isBooked || extrasLocked}
                       onChange={(e) => setIsFilmed(e.target.checked)}
                     />
                     <Badge bg={isFilmed ? 'primary' : 'secondary'}>

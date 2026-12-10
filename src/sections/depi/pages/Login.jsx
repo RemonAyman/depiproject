@@ -3,7 +3,6 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "../context/AuthContext.jsx";
 import Button from "../shared/components/Button.jsx";
 import Input from "../shared/components/Input.jsx";
-import "../styles/Login.css";
 
 const egyptGovernorates = [
   "القاهرة",
