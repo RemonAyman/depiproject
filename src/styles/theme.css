@@ -94,6 +94,41 @@ html[data-theme='light'] .sec-slots {
   color: #0e2118;
 }
 
+/* الأسطح بقت فاتحة في الوضع الفاتح، والنصوص اللي جواها كانت لسه بيضا
+   (أدوات Bootstrap زي text-white / text-white-50) — بنغيّرها هنا.
+   كروت المواعيد نفسها سايبة على حالها لأن خلفياتها غامقة. */
+html[data-theme='light'] .sec-slots .turf-panel .text-white,
+html[data-theme='light'] .sec-slots .turf-panel .form-label,
+html[data-theme='light'] .sec-slots .turf-panel p,
+html[data-theme='light'] .sec-slots .turf-panel h1,
+html[data-theme='light'] .sec-slots .turf-panel h2,
+html[data-theme='light'] .sec-slots .turf-panel h3,
+html[data-theme='light'] .sec-slots .turf-panel h4,
+html[data-theme='light'] .sec-slots .turf-card > div:first-child .text-white,
+html[data-theme='light'] .sec-slots .turf-card > div:first-child h3,
+html[data-theme='light'] .sec-slots .turf-card > div:first-child h4,
+html[data-theme='light'] .sec-slots .turf-card > div:first-child h5 {
+  color: #0e2118 !important;
+}
+
+html[data-theme='light'] .sec-slots .turf-panel .text-white-50,
+html[data-theme='light'] .sec-slots .turf-card > div:first-child .text-white-50 {
+  color: #46604f !important;
+}
+
+/* أزرار الحدود الفاتحة (btn-outline-light) على السطح الفاتح كانت مش باينة */
+html[data-theme='light'] .sec-slots .turf-panel .btn-outline-light {
+  color: #0e2118 !important;
+  border-color: rgba(15, 40, 25, 0.35) !important;
+}
+
+html[data-theme='light'] .sec-slots .turf-panel .btn-outline-light:hover,
+html[data-theme='light'] .sec-slots .turf-panel .btn-outline-light:focus {
+  background-color: rgba(15, 40, 25, 0.08) !important;
+  color: #0e2118 !important;
+  border-color: rgba(15, 40, 25, 0.5) !important;
+}
+
 /* ---------- لوحة صاحب الملعب (بتستخدم Tailwind dark:) ---------- */
 html[data-theme='light'] .sec-owner {
   color-scheme: light;

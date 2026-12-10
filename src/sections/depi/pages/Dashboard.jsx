@@ -3,15 +3,19 @@ import { Link } from "react-router-dom";
 import { fields } from "../data/homeData.js";
 import { useAuth } from "../context/AuthContext.jsx";
 import Card from "../shared/components/Card.jsx";
+import { readSiteBookings } from "../../../shell/siteStore.js";
 
-const BOOKINGS_KEY = "malabak_bookings";
-
+/** حجوزات الموقع كلها (صفحة الحجز + صفحة المواعيد) بصيغة العرض هنا */
 function readBookings() {
-  try {
-    return JSON.parse(localStorage.getItem(BOOKINGS_KEY)) || [];
-  } catch {
-    return [];
-  }
+  return readSiteBookings().map((booking) => ({
+    id: booking.id,
+    fieldName: booking.pitchName,
+    playerName: booking.organizerName,
+    playerPhone: booking.phone,
+    date: booking.date,
+    time: booking.timeLabel,
+    price: booking.total,
+  }));
 }
 
 export default function Dashboard() {

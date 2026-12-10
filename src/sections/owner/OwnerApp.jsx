@@ -41,7 +41,7 @@ function loadSavedTheme() {
   }
 }
 
-export default function App() {
+export default function OwnerApp() {
   const saved = loadSavedState();
 
   const [theme, setTheme] = useState(loadSavedTheme);

@@ -43,7 +43,7 @@ const STORAGE_BOOKINGS_KEY = 'mal3ab_bookings_v1';
 // الموعد اللي اللاعب اختاره قبل ما نوديه لصفحة تسجيل الدخول
 const PENDING_BOOKING_KEY = 'mal3ab_pending_booking_v1';
 
-export default function App({ disablePersistence = false }) {
+export default function SlotsPage({ disablePersistence = false }) {
   const todayStr = useMemo(() => getTodayStr(), []);
   const weekDays = useMemo(() => getNext7Days(), []);
   const yesterdayDay = useMemo(() => getYesterdayObj(), []);

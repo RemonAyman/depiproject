@@ -148,11 +148,17 @@ export function processBookingAttempt({
     return { ok: false, code: 'DUPLICATE_BOOKING', error: 'تم تأكيد هذا الحجز بالفعل' };
   }
 
+  // الانضمام لتقسيمة مفتوحة مايغيّرش اختيارات صاحب الحجز (الحكم والتصوير)
+  const joiningOpenMatch =
+    bookingType === 'join_spot' && targetSlot.status === 'needs_players';
+  const effectiveHasReferee = joiningOpenMatch ? Boolean(targetSlot.hasReferee) : Boolean(hasReferee);
+  const effectiveIsFilmed = joiningOpenMatch ? Boolean(targetSlot.isFilmed) : Boolean(isFilmed);
+
   const pricing = calculateBookingPrice({
     format: targetSlot.format,
     startHour: targetSlot.startHour,
-    hasReferee,
-    isFilmed,
+    hasReferee: effectiveHasReferee,
+    isFilmed: effectiveIsFilmed,
   });
 
   const userAsPlayer = {
@@ -179,8 +185,8 @@ export function processBookingAttempt({
   const updatedSlot = {
     ...targetSlot,
     status: nextStatus,
-    hasReferee,
-    isFilmed,
+    hasReferee: effectiveHasReferee,
+    isFilmed: effectiveIsFilmed,
     joinedPlayers: nextPlayers,
     bookedByUserId: nextStatus === 'booked' ? user.id : targetSlot.bookedByUserId,
   };
@@ -195,8 +201,8 @@ export function processBookingAttempt({
     startHour: targetSlot.startHour,
     endHour: targetSlot.endHour,
     format: targetSlot.format,
-    hasReferee,
-    isFilmed,
+    hasReferee: effectiveHasReferee,
+    isFilmed: effectiveIsFilmed,
     bookingType,
     totalPrice:
       bookingType === 'join_spot' && targetSlot.status === 'needs_players'
