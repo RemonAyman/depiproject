@@ -125,10 +125,10 @@ export function PitchMap({ pitches = [] }) {
                       {pitch?.pricePerHour ?? 0} ج.م/ساعة
                     </span>
                     <Link
-                      to={`/explore/pitches/${pitch.id}`}
+                      to="/slots"
                       className="px-3 py-1.5 rounded-[10px] bg-[#2fb867] hover:bg-[#38cc75] text-[#06120a] text-xs font-bold transition no-underline"
                     >
-                      احجز الآن
+                      احجز ميعاد
                     </Link>
                   </div>
                 </div>

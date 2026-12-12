@@ -35,13 +35,13 @@ export default function Footer() {
               <Link to="/">الرئيسية</Link>
             </li>
             <li>
-              <Link to="/search">ابحث عن ملعب</Link>
-            </li>
-            <li>
               <Link to="/explore">الملاعب على الخريطة</Link>
             </li>
             <li>
               <Link to="/slots">احجز ميعاد</Link>
+            </li>
+            <li>
+              <Link to="/my-bookings">حجوزاتي</Link>
             </li>
           </ul>
         </nav>

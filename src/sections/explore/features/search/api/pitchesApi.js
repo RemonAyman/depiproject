@@ -1,9 +1,9 @@
 import axios from 'axios';
 import { filterAndSortMockPitches } from '../data/mockPitches';
 import { DEFAULT_PAGE_SIZE } from '../constants/searchOptions';
+import { API } from '../../../../../lib/api.js';
 
-const API_BASE_URL =
-  (typeof import.meta !== 'undefined' && import.meta.env?.VITE_API_URL) || '/api';
+const API_BASE_URL = API;
 
 export const apiClient = axios.create({
   baseURL: API_BASE_URL,

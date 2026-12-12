@@ -1,6 +1,4 @@
-import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { governorates } from "../data/governorates.js";
 import { fields, cities, steps, reasons, reviews, openMatches } from "../data/homeData.js";
 
 function playersLabel(count) {
@@ -12,20 +10,11 @@ function playersLabel(count) {
 
 export default function Home() {
   const navigate = useNavigate();
-  const [area, setArea] = useState("");
-  const [date, setDate] = useState("");
-  const [size, setSize] = useState("الكل");
-
-  function handleSearch(event) {
-    event.preventDefault();
-    const query = new URLSearchParams({ area, date, size });
-    navigate(`/search?${query.toString()}`);
-  }
 
   function handleCityClick(event, govName) {
     event.preventDefault();
-    const query = new URLSearchParams({ area: govName, date, size });
-    navigate(`/search?${query.toString()}`);
+    const query = new URLSearchParams({ governorate: govName });
+    navigate(`/slots?${query.toString()}`);
   }
 
   return (
@@ -63,68 +52,16 @@ export default function Home() {
             <h1 className="headline">احجز ملعبك.. وابدأ المباراة!</h1>
             <p className="sub">اكتشف أفضل ملاعب كرة القدم بالقرب منك واحجز ملعبك بسهولة وفي دقائق.</p>
             <div className="cta">
-              <a href="#fields" className="btn primary big">
+              <Link to="/slots" className="btn primary big">
+                احجز ميعاد
+              </Link>
+              <a href="#fields" className="btn glass big">
                 استكشف الملاعب
               </a>
               <a href="#how" className="btn glass big">
                 اعرف المزيد
               </a>
             </div>
-
-            <form className="search" noValidate onSubmit={handleSearch}>
-              <div className="box">
-                <label htmlFor="area">
-                  <i className="fa-solid fa-map-pin"></i> المنطقة
-                </label>
-                <select id="area" name="area" value={area} onChange={(event) => setArea(event.target.value)}>
-                  <option value="">كل المناطق</option>
-                  <optgroup label="المحافظات">
-                    {Object.keys(governorates).map((gov) => (
-                      <option key={gov} value={gov}>
-                        {gov}
-                      </option>
-                    ))}
-                  </optgroup>
-                  {Object.entries(governorates).map(([gov, areas]) => (
-                    <optgroup key={`${gov}-areas`} label={`مناطق ${gov}`}>
-                      {areas.map((item) => (
-                        <option key={`${gov}-${item}`} value={item}>
-                          {item}
-                        </option>
-                      ))}
-                    </optgroup>
-                  ))}
-                </select>
-              </div>
-
-              <div className="box">
-                <label htmlFor="date">
-                  <i className="fa-regular fa-calendar"></i> التاريخ
-                </label>
-                <input
-                  type="date"
-                  id="date"
-                  name="date"
-                  value={date}
-                  onChange={(event) => setDate(event.target.value)}
-                />
-              </div>
-
-              <div className="box">
-                <label htmlFor="size">
-                  <i className="fa-solid fa-people-group"></i> حجم الملعب
-                </label>
-                <select id="size" name="size" value={size} onChange={(event) => setSize(event.target.value)}>
-                  <option value="الكل">الكل</option>
-                  <option value="خماسي">خماسي</option>
-                  <option value="سباعي">سباعي</option>
-                </select>
-              </div>
-
-              <button type="submit" className="btn primary go">
-                <i className="fa-solid fa-magnifying-glass"></i> البحث عن ملعب
-              </button>
-            </form>
           </div>
         </section>
 
@@ -164,11 +101,11 @@ export default function Home() {
                       ))}
                     </ul>
                     <div className="btns">
-                      <Link to={`/booking?id=${field.id}`} className="btn outline small">
-                        عرض التفاصيل
+                      <Link to={`/slots?governorate=${encodeURIComponent(field.gov)}`} className="btn outline small">
+                        عرض المواعيد
                       </Link>
-                      <Link to={`/booking?id=${field.id}`} className="btn primary small">
-                        احجز الآن
+                      <Link to={`/slots?governorate=${encodeURIComponent(field.gov)}`} className="btn primary small">
+                        احجز ميعاد
                       </Link>
                     </div>
                   </div>

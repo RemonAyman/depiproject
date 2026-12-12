@@ -82,10 +82,15 @@ export function calculateBookingPrice({
   startHour = 18,
   hasReferee = false,
   isFilmed = false,
+  customBasePrice = null,
 }) {
   const formatObj = FORMATS.find((f) => f.id === format) || FORMATS[0];
   const evening = isEveningSlot(startHour);
-  const basePrice = evening ? formatObj.eveningPrice : formatObj.morningPrice;
+  const defaultBase = evening ? formatObj.eveningPrice : formatObj.morningPrice;
+  const basePrice =
+    Number.isFinite(Number(customBasePrice)) && Number(customBasePrice) > 0
+      ? Number(customBasePrice)
+      : defaultBase;
   const refereeFee = hasReferee ? REFEREE_FEE : 0;
   const filmingFee = isFilmed ? FILMING_FEE : 0;
   const totalPrice = basePrice + refereeFee + filmingFee;

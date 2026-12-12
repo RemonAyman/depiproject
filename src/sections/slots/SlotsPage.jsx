@@ -1,31 +1,33 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Alert,
   Badge,
   Button,
   Container,
-  Navbar,
+  Spinner,
   Toast,
   ToastContainer,
 } from 'react-bootstrap';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import BookingDetailsModal from './components/BookingDetailsModal';
 import DaysBar from './components/DaysBar';
 import FiltersBar from './components/FiltersBar';
 import MyBookingsOffcanvas from './components/MyBookingsOffcanvas';
 import PitchScheduleList from './components/PitchScheduleList';
 import StadiumBackdrop from './components/StadiumBackdrop';
-import { PITCHES, generateInitialSlots } from './data/pitchesData';
+import { GOVERNORATES } from './data/pitchesData';
 import { useAuth } from '../depi/context/AuthContext';
-import { registerSlotsPitches } from '../../shell/siteStore.js';
 import {
   getNext7Days,
   getTodayStr,
   getYesterdayObj,
   isEveningSlot,
   isPastDate,
-  processBookingAttempt,
 } from './utils/bookingEngine';
+import { API } from '../../lib/api.js';
+
+
+const PENDING_BOOKING_KEY = 'mal3ab_pending_booking_v1';
 
 const DEFAULT_FILTERS = {
   format: 'all',
@@ -38,72 +40,42 @@ const DEFAULT_FILTERS = {
   onlyNeedsPlayers: false,
 };
 
-const STORAGE_SLOTS_KEY = 'mal3ab_slots_v1';
-const STORAGE_BOOKINGS_KEY = 'mal3ab_bookings_v1';
-// الموعد اللي اللاعب اختاره قبل ما نوديه لصفحة تسجيل الدخول
-const PENDING_BOOKING_KEY = 'mal3ab_pending_booking_v1';
+export default function SlotsPage() {
+  const [searchParams] = useSearchParams();
+  const initialGov = searchParams.get('governorate');
 
-export default function SlotsPage({ disablePersistence = false }) {
   const todayStr = useMemo(() => getTodayStr(), []);
   const weekDays = useMemo(() => getNext7Days(), []);
   const yesterdayDay = useMemo(() => getYesterdayObj(), []);
 
   const [selectedDate, setSelectedDate] = useState(weekDays[0].dateStr);
   const [dateError, setDateError] = useState('');
-  const [filters, setFilters] = useState(DEFAULT_FILTERS);
+  const [filters, setFilters] = useState(() => ({
+    ...DEFAULT_FILTERS,
+    governorate: initialGov && initialGov !== 'الكل' ? initialGov : 'all',
+  }));
 
-  const [slots, setSlots] = useState(() => {
-    if (!disablePersistence) {
-      try {
-        const saved = localStorage.getItem(STORAGE_SLOTS_KEY);
-        if (saved) {
-          const parsed = JSON.parse(saved);
-          if (Array.isArray(parsed) && parsed.some((s) => s.dateStr === weekDays[0].dateStr)) {
-            return parsed;
-          }
-        }
-      } catch {
-        // Fallback to fresh data
-      }
-    }
-    return generateInitialSlots(weekDays);
-  });
-
-  const [myBookings, setMyBookings] = useState(() => {
-    if (!disablePersistence) {
-      try {
-        const saved = localStorage.getItem(STORAGE_BOOKINGS_KEY);
-        if (saved) return JSON.parse(saved);
-      } catch {
-        // Ignore storage error
-      }
-    }
-    return [];
-  });
+  const [pitches, setPitches] = useState([]);
+  const [slots, setSlots] = useState([]);
+  const [loadingSlots, setLoadingSlots] = useState(true);
+  const [loadError, setLoadError] = useState('');
+  const [myBookings, setMyBookings] = useState([]);
 
   const { currentUser } = useAuth();
   const navigate = useNavigate();
-  const [user, setUser] = useState(null);
 
-  // أسماء الملاعب دي بتستخدمها لوحة صاحب الملعب وصفحة تقسيم الفاتورة
-  useEffect(() => {
-    registerSlotsPitches(PITCHES);
-  }, []);
-
-  // One account for the whole site: a signed-in visitor is already the slots
-  // user, so this section never asks for a second login.
-  useEffect(() => {
-    if (currentUser) {
-      setUser({
-        id: currentUser.id || currentUser.email || currentUser.phone,
-        name: currentUser.name || currentUser.email,
-        handle: currentUser.phone || currentUser.email || '',
-        position: 'لاعب',
-      });
-    } else {
-      setUser(null);
-    }
-  }, [currentUser]);
+  const user = useMemo(
+    () =>
+      currentUser
+        ? {
+            id: currentUser.id || currentUser.email || currentUser.phone,
+            name: currentUser.name || currentUser.email,
+            handle: currentUser.phone || currentUser.email || '',
+            position: 'لاعب',
+          }
+        : null,
+    [currentUser]
+  );
 
   const [activeSlotId, setActiveSlotId] = useState(null);
   const [modalInitialOptions, setModalInitialOptions] = useState(null);
@@ -112,58 +84,69 @@ export default function SlotsPage({ disablePersistence = false }) {
   const [showMyBookings, setShowMyBookings] = useState(false);
   const [toastMsg, setToastMsg] = useState('');
 
-  // Synchronous ref guards against rapid double-clicks & stale slot reads
   const submitLockRef = useRef(false);
-  const slotsRef = useRef(slots);
-  slotsRef.current = slots;
-
-  const bookingsRef = useRef(myBookings);
-  bookingsRef.current = myBookings;
-
-  const channelRef = useRef(null);
-  // المودال بيتعمله portal على body، وده كان بيخرّجه بره أنماط القسم (كان يبان أبيض ومش مظبوط)
   const arenaRef = useRef(null);
 
-  // Sync slots across browser tabs in real time for multi-user concurrency
+  const fetchPitchesAndSlots = useCallback(async (dateToLoad) => {
+    setLoadingSlots(true);
+    setLoadError('');
+    try {
+      const [pitchesRes, slotsRes] = await Promise.all([
+        fetch(`${API}/pitches`),
+        fetch(`${API}/slots?dateStr=${encodeURIComponent(dateToLoad)}`),
+      ]);
+      if (!pitchesRes.ok || !slotsRes.ok) {
+        throw new Error('تعذر تحميل الملاعب والمواعيد من الخادم');
+      }
+      const [pitchesPayload, slotsData] = await Promise.all([
+        pitchesRes.json(),
+        slotsRes.json(),
+      ]);
+      setPitches(Array.isArray(pitchesPayload?.items) ? pitchesPayload.items : []);
+      setSlots(Array.isArray(slotsData) ? slotsData : []);
+    } catch (err) {
+      setLoadError(err.message || 'تعذر الاتصال بالخادم، تأكد من تشغيل الـ API');
+    } finally {
+      setLoadingSlots(false);
+    }
+  }, []);
+
+  const fetchMyBookings = useCallback(async () => {
+    const token = localStorage.getItem('malabak_token');
+    if (!token || !currentUser) {
+      setMyBookings([]);
+      return;
+    }
+    try {
+      const res = await fetch(`${API}/bookings/mine`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setMyBookings(Array.isArray(data) ? data : []);
+      }
+    } catch {
+      // ignore transient refresh error
+    }
+  }, [currentUser]);
+
   useEffect(() => {
-    if (disablePersistence || typeof BroadcastChannel === 'undefined') return undefined;
-    const bc = new BroadcastChannel('mal3ab_booking_sync');
-    channelRef.current = bc;
-    bc.onmessage = (event) => {
-      if (event.data?.type === 'SLOTS_UPDATED' && Array.isArray(event.data.slots)) {
-        setSlots(event.data.slots);
-      }
-    };
-    return () => {
-      bc.close();
-      channelRef.current = null;
-    };
-  }, [disablePersistence]);
+    fetchPitchesAndSlots(selectedDate);
+  }, [selectedDate, fetchPitchesAndSlots]);
 
-  const persistSlots = (nextSlots) => {
-    setSlots(nextSlots);
-    slotsRef.current = nextSlots;
-    if (!disablePersistence) {
-      try {
-        localStorage.setItem(STORAGE_SLOTS_KEY, JSON.stringify(nextSlots));
-        channelRef.current?.postMessage({ type: 'SLOTS_UPDATED', slots: nextSlots });
-      } catch {
-        // Ignore storage quota issues
-      }
-    }
-  };
+  useEffect(() => {
+    fetchMyBookings();
+  }, [fetchMyBookings]);
 
-  const persistBookings = (nextBookings) => {
-    setMyBookings(nextBookings);
-    bookingsRef.current = nextBookings;
-    if (!disablePersistence) {
-      try {
-        localStorage.setItem(STORAGE_BOOKINGS_KEY, JSON.stringify(nextBookings));
-      } catch {
-        // Ignore storage error
-      }
-    }
-  };
+  // Keep bookings and slots synced when user returns to tab or opens My Bookings
+  useEffect(() => {
+    const onFocus = () => {
+      fetchPitchesAndSlots(selectedDate);
+      fetchMyBookings();
+    };
+    window.addEventListener('focus', onFocus);
+    return () => window.removeEventListener('focus', onFocus);
+  }, [selectedDate, fetchPitchesAndSlots, fetchMyBookings]);
 
   const handleSelectDate = (dateStr) => {
     if (isPastDate(dateStr, todayStr)) {
@@ -182,18 +165,25 @@ export default function SlotsPage({ disablePersistence = false }) {
     setFilters(DEFAULT_FILTERS);
   };
 
-  // Filtered pitches & slots for selected day
+  const governorateOptions = useMemo(() => {
+    const set = new Set(GOVERNORATES);
+    pitches.forEach((p) => {
+      if (p.governorate) set.add(p.governorate);
+    });
+    return Array.from(set);
+  }, [pitches]);
+
   const filteredPitches = useMemo(() => {
-    return PITCHES.filter((p) =>
+    return pitches.filter((p) =>
       filters.governorate === 'all' ? true : p.governorate === filters.governorate
     );
-  }, [filters.governorate]);
+  }, [pitches, filters.governorate]);
 
   const filteredSlots = useMemo(() => {
-    const allowedPitchIds = new Set(filteredPitches.map((p) => p.id));
+    const allowedPitchIds = new Set(filteredPitches.map((p) => String(p.id)));
     return slots.filter((slot) => {
       if (slot.dateStr !== selectedDate) return false;
-      if (!allowedPitchIds.has(slot.pitchId)) return false;
+      if (!allowedPitchIds.has(String(slot.pitchId))) return false;
       if (filters.format !== 'all' && slot.format !== filters.format) return false;
       if (filters.referee === 'yes' && !slot.hasReferee) return false;
       if (filters.referee === 'no' && slot.hasReferee) return false;
@@ -213,19 +203,28 @@ export default function SlotsPage({ disablePersistence = false }) {
   }, [slots, selectedDate, filteredPitches, filters]);
 
   const myBookingSlotIds = useMemo(
-    () => new Set(myBookings.map((b) => b.slotId)),
+    () =>
+      new Set(
+        myBookings
+          .filter((b) => b.status !== 'cancelled')
+          .map((b) => String(b.slotId))
+      ),
     [myBookings]
   );
 
   const activeSlot = useMemo(
-    () => slots.find((s) => s.id === activeSlotId) || null,
+    () => slots.find((s) => String(s.id) === String(activeSlotId)) || null,
     [slots, activeSlotId]
   );
 
-  const activePitch = useMemo(
-    () => (activeSlot ? PITCHES.find((p) => p.id === activeSlot.pitchId) : null),
-    [activeSlot]
-  );
+  const activePitch = useMemo(() => {
+    if (!activeSlot) return null;
+    return (
+      activeSlot.pitch ||
+      pitches.find((p) => String(p.id) === String(activeSlot.pitchId)) ||
+      null
+    );
+  }, [activeSlot, pitches]);
 
   const handleOpenSlotModal = (slot) => {
     setBookingError('');
@@ -233,8 +232,6 @@ export default function SlotsPage({ disablePersistence = false }) {
     setActiveSlotId(slot.id);
   };
 
-  // الحجز محتاج حساب الموقع نفسه — مفيش تسجيل دخول تاني جوه القسم.
-  // بنحفظ اختيار اللاعب ونروحه لصفحة الدخول الحقيقية، وبعدها نرجّعه لنفس الموعد.
   const handleRequireLogin = (intent) => {
     try {
       sessionStorage.setItem(
@@ -242,13 +239,12 @@ export default function SlotsPage({ disablePersistence = false }) {
         JSON.stringify({ ...(intent || {}), savedAt: Date.now() })
       );
     } catch {
-      // التخزين مش متاح — هيرجع لصفحة المواعيد ويختار الموعد تاني
+      // ignore sessionStorage failure
     }
     setActiveSlotId(null);
     navigate('/login?next=%2Fslots');
   };
 
-  // رجوع اللاعب لنفس الموعد بنفس اختياراته بعد تسجيل الدخول
   useEffect(() => {
     if (!currentUser) return;
     let raw = null;
@@ -266,25 +262,31 @@ export default function SlotsPage({ disablePersistence = false }) {
       return;
     }
     if (!intent?.slotId) return;
-    // لو اللاعب ساب الصفحة فترة طويلة، ما نفتحش الموعد القديم لوحده
     if (intent.savedAt && Date.now() - intent.savedAt > 30 * 60 * 1000) return;
     setModalInitialOptions({
       hasReferee: intent.hasReferee,
       isFilmed: intent.isFilmed,
       bookingType: intent.bookingType,
+      paymentMethod: intent.paymentMethod,
     });
     setBookingError('');
     setActiveSlotId(intent.slotId);
     setToastMsg(`أهلاً بك يا كابتن ${currentUser.name}! كمّل حجزك.`);
   }, [currentUser]);
 
-  const handleConfirmBooking = async ({ slotId, hasReferee, isFilmed, bookingType }) => {
-    // Test case 7: Rapid double-click protection
+  const handleConfirmBooking = async ({
+    slotId,
+    hasReferee,
+    isFilmed,
+    bookingType,
+    paymentMethod = 'transfer',
+    proofImage = '',
+    proofName = '',
+  }) => {
     if (submitLockRef.current) return;
 
-    // Test case 6: Redirect to Login if unauthenticated, preserving chosen slot
-    if (!user) {
-      handleRequireLogin({ slotId, hasReferee, isFilmed, bookingType });
+    if (!currentUser) {
+      handleRequireLogin({ slotId, hasReferee, isFilmed, bookingType, paymentMethod });
       return;
     }
 
@@ -293,76 +295,116 @@ export default function SlotsPage({ disablePersistence = false }) {
     setBookingError('');
 
     try {
-      // Simulate brief async server round-trip so disabled button state is visible
-      await new Promise((resolve) => setTimeout(resolve, 60));
-
-      // Always read latest slots from shared storage if persistence enabled
-      let latestSlots = slotsRef.current;
-      if (!disablePersistence) {
-        try {
-          const fromStorage = localStorage.getItem(STORAGE_SLOTS_KEY);
-          if (fromStorage) {
-            const parsed = JSON.parse(fromStorage);
-            if (Array.isArray(parsed)) latestSlots = parsed;
-          }
-        } catch {
-          // Use ref state
-        }
-      }
-
-      const result = processBookingAttempt({
-        slots: latestSlots,
-        existingBookings: bookingsRef.current,
-        slotId,
-        user,
-        hasReferee,
-        isFilmed,
-        bookingType,
-        todayStr,
+      const token = localStorage.getItem('malabak_token');
+      const response = await fetch(`${API}/bookings`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          slotId,
+          hasReferee,
+          isFilmed,
+          bookingType,
+          paymentMethod,
+          proofImage,
+          proofName,
+        }),
       });
-
-      if (!result.ok) {
-        setBookingError(result.error);
-        // Refresh UI slots in case another user booked it first
-        setSlots(latestSlots);
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        setBookingError(payload.message || 'تعذر إتمام الحجز، حاول مرة أخرى');
+        await fetchPitchesAndSlots(selectedDate);
         return;
       }
 
-      persistSlots(result.updatedSlots);
-      persistBookings([result.bookingRecord, ...bookingsRef.current]);
+      if (payload.slot) {
+        setSlots((prev) =>
+          prev.map((s) => (String(s.id) === String(payload.slot.id) ? payload.slot : s))
+        );
+      } else {
+        await fetchPitchesAndSlots(selectedDate);
+      }
+
+      if (payload.booking) {
+        setMyBookings((prev) => [payload.booking, ...prev]);
+      } else {
+        await fetchMyBookings();
+      }
+
       setActiveSlotId(null);
       setToastMsg(
-        `تم تأكيد الحجز (${result.bookingRecord.id}) بنجاح! ظهر الآن في "حجوزاتي".`
+        `تم تأكيد الحجز (${payload.booking?.bookingCode || ''}) بنجاح! ظهر الآن في "حجوزاتي" ولوحة صاحب الملعب.`
       );
+    } catch (err) {
+      setBookingError(err.message || 'تعذر الاتصال بالخادم أثناء الحجز');
     } finally {
       submitLockRef.current = false;
       setIsSubmitting(false);
     }
   };
 
-  const handleSendChatMessage = (slotId, text) => {
-    if (!user) return;
-    const newMsg = {
-      id: `msg-${Date.now()}`,
-      senderName: user.name,
-      senderHandle: user.handle,
-      text,
-      time: 'الآن',
-    };
-    const nextSlots = slotsRef.current.map((s) =>
-      s.id === slotId ? { ...s, chatMessages: [...s.chatMessages, newMsg] } : s
-    );
-    persistSlots(nextSlots);
+  const handleCancelBooking = async (booking) => {
+    const token = localStorage.getItem('malabak_token');
+    if (!token) return;
+    try {
+      const res = await fetch(`${API}/bookings/${booking.id}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const updated = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setToastMsg(updated.message || 'تعذر إلغاء الحجز');
+        return;
+      }
+      setMyBookings((prev) =>
+        prev.map((item) => (String(item.id) === String(booking.id) ? updated : item))
+      );
+      await fetchPitchesAndSlots(selectedDate);
+      setToastMsg(`تم إلغاء الحجز ${booking.bookingCode || ''} وإتاحة الموعد من جديد.`);
+    } catch {
+      setToastMsg('تعذر الاتصال بالخادم لإلغاء الحجز');
+    }
   };
+
+  const handleSendChatMessage = async (slotId, text) => {
+    if (!currentUser) return;
+    const token = localStorage.getItem('malabak_token');
+    try {
+      const res = await fetch(`${API}/slots/${slotId}/chat`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ text }),
+      });
+      if (!res.ok) return;
+      const newMsg = await res.json();
+      setSlots((prev) =>
+        prev.map((s) =>
+          String(s.id) === String(slotId)
+            ? { ...s, chatMessages: [...(s.chatMessages || []), newMsg] }
+            : s
+        )
+      );
+    } catch {
+      // ignore chat error
+    }
+  };
+
+  const activeBookingsCount = useMemo(
+    () => myBookings.filter((b) => b.status !== 'cancelled').length,
+    [myBookings]
+  );
 
   return (
     <div className="stadium-arena" ref={arenaRef}>
       <StadiumBackdrop />
 
       <div className="stadium-content">
-
         <Container className="py-4">
-          {/* Stadium Pitch Hero Banner */}
           <header className="stadium-hero p-4 mb-4">
             <div className="d-flex flex-wrap justify-content-between align-items-center gap-3">
               <div>
@@ -371,10 +413,10 @@ export default function SlotsPage({ disablePersistence = false }) {
                   حجز مباشر لحظي للملاعب
                 </Badge>
                 <h1 className="h3 fw-black text-white mb-1">
-                  احجز ملعبك وكمّل تقسيمتك على أرضية الاستاد
+                  احجز ملعبك وميعادك مباشرة
                 </h1>
                 <p className="text-white-50 mb-0">
-                  اختر يوم الأسبوع، فلتر حسب المحافظة والتقسيمة والحكم والتصوير، وادخل شات اللعيبة قبل الماتش.
+                  اختر اليوم والملعب والموعد المناسب، وشاهد رقم صاحب الملعب لتحويل الحجز وأكد فوراً.
                 </p>
               </div>
 
@@ -384,17 +426,20 @@ export default function SlotsPage({ disablePersistence = false }) {
                   size="sm"
                   className="fw-semibold"
                   data-testid="my-bookings-btn"
-                  onClick={() => setShowMyBookings(true)}
+                  onClick={() => {
+                    fetchMyBookings();
+                    setShowMyBookings(true);
+                  }}
                 >
                   <i className="bi bi-ticket-perforated ms-1" />
                   حجوزاتي{' '}
                   <Badge bg="warning" text="dark" pill>
-                    {myBookings.length}
+                    {activeBookingsCount}
                   </Badge>
                 </Button>
                 <div className="price-scoreboard px-3 py-2">
                   <i className="bi bi-shield-check text-success" />
-                  <span className="small text-white">حجز فوري + قفل الموعد</span>
+                  <span className="small text-white">حجز فوري + منع الحجز المزدوج</span>
                 </div>
                 {user && (
                   <span className="small text-white-50">
@@ -406,7 +451,6 @@ export default function SlotsPage({ disablePersistence = false }) {
             </div>
           </header>
 
-          {/* Days of the Week Bar */}
           <DaysBar
             weekDays={weekDays}
             yesterdayDay={yesterdayDay}
@@ -417,25 +461,45 @@ export default function SlotsPage({ disablePersistence = false }) {
             onManualDateChange={handleSelectDate}
           />
 
-          {/* Filters Bar */}
           <FiltersBar
             filters={filters}
+            governorates={governorateOptions}
             onFilterChange={handleFilterChange}
             onResetFilters={handleResetFilters}
             resultCount={filteredSlots.length}
           />
 
-          {/* Pitches & Slots Under Selected Day */}
-          <PitchScheduleList
-            pitches={filteredPitches}
-            slots={filteredSlots}
-            myBookingSlotIds={myBookingSlotIds}
-            onSelectSlot={handleOpenSlotModal}
-          />
+          {loadError ? (
+            <Alert variant="danger" className="d-flex justify-content-between align-items-center">
+              <span>{loadError}</span>
+              <Button variant="outline-danger" size="sm" onClick={() => fetchPitchesAndSlots(selectedDate)}>
+                إعادة المحاولة
+              </Button>
+            </Alert>
+          ) : loadingSlots ? (
+            <div className="turf-panel p-5 text-center text-white">
+              <Spinner animation="border" variant="success" className="mb-3" />
+              <div className="fw-bold">جاري تحميل الملاعب والمواعيد المتاحة...</div>
+            </div>
+          ) : filteredSlots.length === 0 ? (
+            <div className="turf-panel p-5 text-center">
+              <i className="bi bi-calendar-x display-5 text-warning d-block mb-3" />
+              <h3 className="h5 fw-bold text-white">مفيش مواعيد متاحة في اليوم ده حالياً</h3>
+              <p className="text-white-50 mb-0">
+                جرّب تختار يوم تاني من شريط الأيام أو غيّر الفلاتر لعرض مواعيد تانية.
+              </p>
+            </div>
+          ) : (
+            <PitchScheduleList
+              pitches={filteredPitches}
+              slots={filteredSlots}
+              myBookingSlotIds={myBookingSlotIds}
+              onSelectSlot={handleOpenSlotModal}
+            />
+          )}
         </Container>
       </div>
 
-      {/* Booking Details, Roster, Location, Price Breakdown & Group Chat */}
       <BookingDetailsModal
         container={arenaRef.current}
         show={Boolean(activeSlot)}
@@ -454,7 +518,6 @@ export default function SlotsPage({ disablePersistence = false }) {
         onRequireLoginForChat={handleRequireLogin}
       />
 
-      {/* My Bookings Offcanvas */}
       <MyBookingsOffcanvas
         show={showMyBookings}
         bookings={myBookings}
@@ -463,9 +526,10 @@ export default function SlotsPage({ disablePersistence = false }) {
           setBookingError('');
           setActiveSlotId(slotId);
         }}
+        onCancelBooking={handleCancelBooking}
+        onRefresh={fetchMyBookings}
       />
 
-      {/* Notification Toast */}
       <ToastContainer position="bottom-end" className="p-3" style={{ zIndex: 1080 }}>
         <Toast
           bg="success"

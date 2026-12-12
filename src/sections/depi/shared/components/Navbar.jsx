@@ -8,7 +8,6 @@ import { useAuth } from "../../context/AuthContext.jsx";
  */
 const SECTION_LINKS = [
   { to: "/", label: "الرئيسية", end: true },
-  { to: "/search", label: "ابحث عن ملعب" },
   { to: "/explore", label: "الملاعب على الخريطة" },
   { to: "/slots", label: "احجز ميعاد" },
   { to: "/split", label: "قسّم الفاتورة" },
@@ -54,7 +53,7 @@ export default function Navbar() {
   const panel =
     currentUser?.role === "owner"
       ? { to: "/dashboard", label: "ملخص حسابي" }
-      : { to: "/booking", label: "حجوزاتي" };
+      : { to: "/my-bookings", label: "حجوزاتي" };
 
   function renderAuthActions(compact) {
     const size = compact ? "small" : "";

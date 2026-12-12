@@ -95,10 +95,10 @@ export function PitchCard({ pitch }) {
           </Link>
 
           <Link
-            to={`/explore/pitches/${pitchId}`}
+            to="/slots"
             className="inline-flex items-center justify-center px-3 py-2 rounded-[10px] bg-[#2fb867] hover:bg-[#38cc75] text-[#06120a] text-sm font-bold transition"
           >
-            احجز الآن
+            احجز ميعاد
           </Link>
         </div>
       </div>

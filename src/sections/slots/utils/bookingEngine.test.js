@@ -36,6 +36,17 @@ describe('حساب السعر', () => {
     expect(full.totalPrice).toBe(1150 + 150 + 200);
     expect(full.perPlayerPrice).toBe(Math.ceil(full.totalPrice / full.totalPlayers));
   });
+
+  it('بيحترم السعر المخصص للموعد من صاحب الملعب', () => {
+    const custom = calculateBookingPrice({
+      format: '5v5',
+      startHour: 20,
+      customBasePrice: 420,
+      hasReferee: true,
+    });
+    expect(custom.basePrice).toBe(420);
+    expect(custom.totalPrice).toBe(420 + 150);
+  });
 });
 
 describe('منع التواريخ اللي فاتت', () => {

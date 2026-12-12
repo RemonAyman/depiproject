@@ -1475,10 +1475,14 @@
   position: relative;
 }
 .sec-depi .page .pass-slot input {
-  padding-inline-end: 3rem;
+  padding-inline-end: 0.9rem;
+  padding-left: 3rem;
 }
 .sec-depi .page .pass-slot .eye {
   top: 34px;
+  left: 0.5rem;
+  right: auto;
+  inset-inline-end: auto;
   transform: none;
 }
 @media (max-width: 480px) {

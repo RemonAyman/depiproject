@@ -11,7 +11,13 @@ import {
 const START_HOURS = [8, 10, 12, 14, 16, 17, 18, 20, 22];
 const END_HOURS = [11, 13, 15, 17, 19, 21, 23];
 
-export default function FiltersBar({ filters, onFilterChange, onResetFilters, resultCount }) {
+export default function FiltersBar({
+  filters,
+  onFilterChange,
+  onResetFilters,
+  resultCount,
+  governorates = GOVERNORATES,
+}) {
   const [showPricingGuide, setShowPricingGuide] = useState(false);
 
   return (
@@ -107,7 +113,7 @@ export default function FiltersBar({ filters, onFilterChange, onResetFilters, re
             value={filters.governorate}
             onChange={(e) => onFilterChange('governorate', e.target.value)}
           >
-            {GOVERNORATES.map((gov) => (
+            {governorates.map((gov) => (
               <option key={gov} value={gov === 'الكل' ? 'all' : gov}>
                 {gov}
               </option>

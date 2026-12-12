@@ -56,7 +56,13 @@ export default function PitchScheduleList({
                       <i className="bi bi-lightbulb ms-1 text-warning" />
                       {pitch.floodlights}
                     </Badge>
-                    {pitch.amenities.map((a) => (
+                    {pitch.ownerPhone && (
+                      <Badge bg="success" className="bg-opacity-75" data-testid={`pitch-phone-${pitch.id}`}>
+                        <i className="bi bi-telephone-fill ms-1" />
+                        رقم التحويل: <span dir="ltr">{pitch.ownerPhone}</span>
+                      </Badge>
+                    )}
+                    {(pitch.amenities || []).map((a) => (
                       <Badge
                         key={a}
                         bg="dark"
@@ -84,7 +90,9 @@ export default function PitchScheduleList({
                     startHour: slot.startHour,
                     hasReferee: slot.hasReferee,
                     isFilmed: slot.isFilmed,
+                    customBasePrice: slot.price,
                   });
+                  const slotPhone = slot.ownerPhone || pitch.ownerPhone || '';
 
                   const slotClass = isBooked
                     ? 'slot-booked'
@@ -146,6 +154,17 @@ export default function PitchScheduleList({
                             </Badge>
                           )}
                         </div>
+
+                        {slotPhone && (
+                          <div
+                            className="d-flex align-items-center gap-1 small text-info mb-2"
+                            data-testid={`slot-phone-${slot.id}`}
+                          >
+                            <i className="bi bi-telephone-forward-fill" />
+                            <span>تحويل الحجز:</span>
+                            <strong dir="ltr">{slotPhone}</strong>
+                          </div>
+                        )}
 
                         <div className="d-flex justify-content-between align-items-center pt-2 border-top border-light border-opacity-10">
                           <div className="price-scoreboard">

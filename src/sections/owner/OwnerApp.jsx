@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { CheckCircle2, AlertTriangle } from 'lucide-react';
 import Sidebar from './components/Sidebar';
 import Header from './components/Header';
@@ -17,21 +17,19 @@ import {
 } from './data/mockData';
 import { calculateSlotPrice } from './utils/bookingEngine';
 import { formatHour, formatEGP } from './utils/formatters';
-import { buildOwnerSeedFromSite } from '../../shell/siteStore.js';
+import { useAuth } from '../depi/context/AuthContext.jsx';
+import { API } from '../../lib/api.js';
 
-const STORAGE_KEY = 'malaeb_owner_dashboard_v2';
-// نفس مفتاح ثيم الموقع كله — اللوحة بتمشي مع باقي الصفحات
+
 const THEME_KEY = 'malabak_theme';
 const THEME_EVENT = 'malabak-theme-change';
 
-function loadSavedState() {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    return raw ? JSON.parse(raw) : null;
-  } catch {
-    return null;
-  }
-}
+const SIZE_LABEL = {
+  '5v5': 'خماسي (5×5)',
+  '7v7': 'سباعي (7×7)',
+  '8v8': 'ثماني (8×8)',
+  '11v11': 'قانوني (11×11)',
+};
 
 function loadSavedTheme() {
   try {
@@ -41,40 +39,74 @@ function loadSavedTheme() {
   }
 }
 
-export default function OwnerApp() {
-  const saved = loadSavedState();
+function mapBackendPitch(p) {
+  return {
+    id: String(p.id || p._id),
+    name: p.name,
+    governorate: p.governorate || 'القاهرة',
+    pitchSize: p.pitchSize || '5v5',
+    size: SIZE_LABEL[p.pitchSize] || p.pitchSize || 'خماسي (5×5)',
+    area: p.address || p.district || p.governorate || 'غير محدد',
+    basePrice: Number(p.pricePerHour) || 300,
+    ownerPhone: p.ownerPhone || '',
+  };
+}
 
+function hourFromTimeLabel(label) {
+  const text = String(label || '');
+  const num = Number((text.match(/\d+/) || [18])[0]);
+  if (!Number.isFinite(num)) return 18;
+  const normalized = num % 12;
+  if (text.includes('م')) return normalized + 12;
+  return normalized;
+}
+
+function mapBackendBooking(b) {
+  return {
+    id: String(b.id || b._id),
+    bookingCode: b.bookingCode || '',
+    pitchId: String(b.pitchId || b.fieldId),
+    pitchName: b.fieldName || '',
+    date: b.date,
+    hour: Number.isFinite(Number(b.startHour)) ? Number(b.startHour) : hourFromTimeLabel(b.time),
+    timeLabel: b.time || '',
+    customerName: b.playerName || 'لاعب',
+    customerPhone: b.playerPhone || '',
+    customerEmail: b.playerEmail || '',
+    ownerPhone: b.ownerPhone || '',
+    source: b.source || 'احجز ميعاد',
+    paymentMethod: b.paymentMethod === 'transfer' ? 'تحويل لصاحب الملعب' : 'كاش في الملعب',
+    proofImage: b.proofImage || '',
+    proofName: b.proofName || '',
+    totalPrice: Number(b.price) || 0,
+    depositPaid: Number(b.depositPaid) || 0,
+    status: b.status || 'confirmed',
+    notes: b.notes || '',
+  };
+}
+
+export default function OwnerApp() {
+  const { currentUser } = useAuth();
   const [theme, setTheme] = useState(loadSavedTheme);
+  const [backendLoaded, setBackendLoaded] = useState(false);
   const [activeTab, setActiveTab] = useState('overview');
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [selectedPitchId, setSelectedPitchId] = useState('all');
 
-  // لو مفيش بيانات محفوظة: بنستورد حجوزات اللاعبين اللي جاية من الموقع نفسه
-  const siteSeed = useMemo(() => (saved ? null : buildOwnerSeedFromSite()), [saved]);
+  const [pitches, setPitches] = useState([]);
+  const [ownerSlots, setOwnerSlots] = useState([]);
+  const [bookings, setBookings] = useState([]);
+  const [waitlist, setWaitlist] = useState([]);
+  const [pricingRules, setPricingRules] = useState(defaultPricingRules);
+  const [depositSettings, setDepositSettings] = useState(defaultDepositSettings);
+  const [conflictBlocksCount, setConflictBlocksCount] = useState(0);
 
-  // بعد كده صاحب الملعب بيضيف ملاعبه وحجوزاته بنفسه
-  const [pitches, setPitches] = useState(saved?.pitches || siteSeed?.pitches || []);
-  const [bookings, setBookings] = useState(saved?.bookings || siteSeed?.bookings || []);
-  const [waitlist, setWaitlist] = useState(saved?.waitlist || []);
-  const [pricingRules, setPricingRules] = useState(
-    saved?.pricingRules || defaultPricingRules
-  );
-  const [depositSettings, setDepositSettings] = useState(
-    saved?.depositSettings || defaultDepositSettings
-  );
-  const [conflictBlocksCount, setConflictBlocksCount] = useState(
-    saved?.conflictBlocksCount ?? 0
-  );
-
-  // Modals
   const [bookingModalState, setBookingModalState] = useState({
     isOpen: false,
     prefill: null,
     key: 0,
   });
   const [selectedBooking, setSelectedBooking] = useState(null);
-
-  // Toast feedback
   const [toast, setToast] = useState(null);
 
   const showToast = useCallback((message, type = 'success') => {
@@ -87,33 +119,6 @@ export default function OwnerApp() {
     return () => clearTimeout(timer);
   }, [toast]);
 
-  // كل مرة تفتح اللوحة: نضيف أي حجز جديد جاي من الموقع مش موجود عندنا
-  useEffect(() => {
-    const seed = buildOwnerSeedFromSite();
-    if (!seed) return;
-    setPitches((current) => {
-      const known = new Set(current.map((item) => item.name));
-      const added = seed.pitches.filter((item) => !known.has(item.name));
-      return added.length ? [...current, ...added] : current;
-    });
-    setBookings((current) => {
-      const known = new Set(current.map((item) => String(item.id)));
-      const added = seed.bookings.filter((item) => !known.has(String(item.id)));
-      return added.length ? [...added, ...current] : current;
-    });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  // أول مرة تفتح اللوحة وفيه حجوزات من الموقع: نقول لصاحب الملعب إنها اتحمّلت
-  useEffect(() => {
-    if (siteSeed?.bookings?.length) {
-      showToast(`اتحمّل ${siteSeed.bookings.length} حجز جاي من الموقع`);
-    }
-    // مرة واحدة بس عند أول تحميل
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  // اللوحة بتتابع ثيم الموقع لحظة بلحظة (زرار التبديل في أي صفحة)
   useEffect(() => {
     function onThemeChange(event) {
       setTheme(event.detail === 'dark' ? 'dark' : 'light');
@@ -122,8 +127,6 @@ export default function OwnerApp() {
     return () => document.removeEventListener(THEME_EVENT, onThemeChange);
   }, []);
 
-  // المود الليلي بيتطبق على غلاف اللوحة نفسه، مش على <html>،
-  // عشان ما يقلبش باقي صفحات الموقع لو اللوحة اتفتحت في نفس التاب
   useEffect(() => {
     try {
       localStorage.setItem(THEME_KEY, theme);
@@ -132,31 +135,68 @@ export default function OwnerApp() {
     }
   }, [theme]);
 
-  // Persist user data locally
-  useEffect(() => {
-    try {
-      localStorage.setItem(
-        STORAGE_KEY,
-        JSON.stringify({
-          pitches,
-          bookings,
-          waitlist,
-          pricingRules,
-          depositSettings,
-          conflictBlocksCount,
-        })
-      );
-    } catch {
-      // Ignore storage error
+  const loadFromBackend = useCallback(async () => {
+    const token = localStorage.getItem('malabak_token');
+    if (!token) {
+      setBackendLoaded(true);
+      return;
     }
-  }, [
-    pitches,
-    bookings,
-    waitlist,
-    pricingRules,
-    depositSettings,
-    conflictBlocksCount,
-  ]);
+    try {
+      const [pitchesRes, slotsRes, bookingsRes, stateRes] = await Promise.all([
+        fetch(`${API}/pitches/mine`, { headers: { Authorization: `Bearer ${token}` } }),
+        fetch(`${API}/slots/owner`, { headers: { Authorization: `Bearer ${token}` } }),
+        fetch(`${API}/bookings/owner`, { headers: { Authorization: `Bearer ${token}` } }),
+        fetch(`${API}/data/ownerState`, { headers: { Authorization: `Bearer ${token}` } }),
+      ]);
+
+      if (pitchesRes.ok) {
+        const pitchRows = await pitchesRes.json();
+        setPitches(Array.isArray(pitchRows) ? pitchRows.map(mapBackendPitch) : []);
+      }
+      if (slotsRes.ok) {
+        const slotRows = await slotsRes.json();
+        setOwnerSlots(Array.isArray(slotRows) ? slotRows : []);
+      }
+      if (bookingsRes.ok) {
+        const remote = await bookingsRes.json();
+        setBookings(Array.isArray(remote) ? remote.map(mapBackendBooking) : []);
+      }
+      if (stateRes.ok) {
+        const rows = await stateRes.json();
+        const state = rows?.[0];
+        if (state) {
+          setWaitlist(state.waitlist || []);
+          setPricingRules(state.pricingRules || defaultPricingRules);
+          setDepositSettings(state.depositSettings || defaultDepositSettings);
+          setConflictBlocksCount(state.conflictBlocksCount ?? 0);
+        }
+      }
+    } catch (err) {
+      console.error('Owner dashboard load failed', err);
+      showToast('تعذر تحميل بيانات لوحة التحكم من الخادم', 'warning');
+    } finally {
+      setBackendLoaded(true);
+    }
+  }, [showToast]);
+
+  useEffect(() => {
+    loadFromBackend();
+    const onFocus = () => loadFromBackend();
+    window.addEventListener('focus', onFocus);
+    return () => window.removeEventListener('focus', onFocus);
+  }, [loadFromBackend]);
+
+  // Persist secondary owner settings (pricing rules, deposit policy, waitlist)
+  useEffect(() => {
+    if (!backendLoaded) return;
+    const token = localStorage.getItem('malabak_token');
+    if (!token) return;
+    fetch(`${API}/data/ownerState`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ waitlist, pricingRules, depositSettings, conflictBlocksCount }),
+    }).catch(() => {});
+  }, [backendLoaded, waitlist, pricingRules, depositSettings, conflictBlocksCount]);
 
   const handleOpenNewBooking = (prefill = null) => {
     if (pitches.length === 0) {
@@ -168,8 +208,7 @@ export default function OwnerApp() {
     setBookingModalState((prev) => ({
       isOpen: true,
       prefill: prefill || {
-        pitchId:
-          selectedPitchId === 'all' ? pitches[0]?.id : selectedPitchId,
+        pitchId: selectedPitchId === 'all' ? pitches[0]?.id : selectedPitchId,
         date: TODAY,
         hour: 18,
       },
@@ -177,49 +216,82 @@ export default function OwnerApp() {
     }));
   };
 
-  const handleCreateBooking = (newBooking) => {
-    setBookings((prev) => [...prev, newBooking]);
-    showToast(
-      `تم تسجيل حجز ${newBooking.customerName} الساعة ${formatHour(
-        newBooking.hour
-      )}`
-    );
+  const handleCreateBooking = async (newBooking) => {
+    const token = localStorage.getItem('malabak_token');
+    try {
+      const res = await fetch(`${API}/bookings/owner-manual`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify(newBooking),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        showToast(data.message || 'تعذر حفظ الحجز', 'warning');
+        return;
+      }
+      const mapped = mapBackendBooking(data);
+      setBookings((prev) => [mapped, ...prev]);
+      loadFromBackend();
+      showToast(`تم تسجيل حجز ${mapped.customerName} الساعة ${formatHour(mapped.hour)}`);
+    } catch {
+      showToast('تعذر الاتصال بالخادم لحفظ الحجز', 'warning');
+    }
   };
 
-  const handleMarkPaidFull = (bookingId) => {
-    setBookings((prev) =>
-      prev.map((b) =>
-        b.id === bookingId
-          ? { ...b, depositPaid: b.totalPrice, status: 'confirmed' }
-          : b
-      )
-    );
-    setSelectedBooking((prev) =>
-      prev?.id === bookingId
-        ? { ...prev, depositPaid: prev.totalPrice, status: 'confirmed' }
-        : prev
-    );
-    showToast('تم تحصيل باقي المبلغ بالكامل!');
+  const updateBookingStatus = async (bookingId, patch, successMsg) => {
+    const token = localStorage.getItem('malabak_token');
+    try {
+      const res = await fetch(`${API}/bookings/${bookingId}/status`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify(patch),
+      });
+      const updated = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        showToast(updated.message || 'تعذر تحديث حالة الحجز', 'warning');
+        return null;
+      }
+      const mapped = mapBackendBooking(updated);
+      setBookings((prev) => prev.map((b) => (b.id === bookingId ? mapped : b)));
+      setSelectedBooking((prev) => (prev?.id === bookingId ? mapped : prev));
+      if (successMsg) showToast(successMsg);
+      return mapped;
+    } catch {
+      showToast('تعذر الاتصال بالخادم لتحديث الحجز', 'warning');
+      return null;
+    }
   };
 
-  const handleConfirmDeposit = (bookingId) => {
-    setBookings((prev) =>
-      prev.map((b) =>
-        b.id === bookingId ? { ...b, status: 'confirmed' } : b
-      )
-    );
-    setSelectedBooking((prev) =>
-      prev?.id === bookingId ? { ...prev, status: 'confirmed' } : prev
-    );
-    showToast('تم تأكيد استلام العربون!');
-  };
-
-  const handleCancelBooking = (bookingId) => {
+  const handleMarkPaidFull = async (bookingId) => {
     const target = bookings.find((b) => b.id === bookingId);
-    setBookings((prev) =>
-      prev.map((b) => (b.id === bookingId ? { ...b, status: 'cancelled' } : b))
+    if (!target) return;
+    await updateBookingStatus(
+      bookingId,
+      { status: 'confirmed', depositPaid: target.totalPrice },
+      'تم تحصيل باقي المبلغ وتأكيد الحجز!'
     );
+  };
+
+  const handleConfirmDeposit = async (bookingId) => {
+    await updateBookingStatus(
+      bookingId,
+      { status: 'confirmed' },
+      'تم تأكيد الحجز واستلام التحويل!'
+    );
+  };
+
+  const handleCancelBooking = async (bookingId) => {
+    const target = bookings.find((b) => b.id === bookingId);
+    const res = await updateBookingStatus(bookingId, { status: 'cancelled' }, null);
+    if (!res) return;
     setSelectedBooking(null);
+    loadFromBackend();
 
     if (target) {
       const waitingForSlot = waitlist.filter(
@@ -235,85 +307,166 @@ export default function OwnerApp() {
           'warning'
         );
       } else {
-        showToast('تم إلغاء الحجز وإتاحة الميعاد.', 'warning');
+        showToast('تم إلغاء الحجز وإتاحة الميعاد للاعبين.', 'warning');
       }
     }
   };
 
-  const handlePromoteWaitlist = (entry) => {
+  const handlePromoteWaitlist = async (entry) => {
     const pitch = pitches.find((p) => p.id === entry.pitchId);
     if (!pitch) return;
 
-    const price = calculateSlotPrice(
-      pitch.basePrice,
-      entry.preferredHour,
-      pricingRules
-    );
-    const deposit = Math.round(
-      (price.finalPrice * depositSettings.depositPercent) / 100
-    );
+    const price = calculateSlotPrice(pitch.basePrice, entry.preferredHour, pricingRules);
+    const deposit = Math.round((price.finalPrice * depositSettings.depositPercent) / 100);
 
-    const newBooking = {
-      id: `BK-${Math.floor(1000 + Math.random() * 9000)}`,
+    await handleCreateBooking({
       pitchId: entry.pitchId,
       date: entry.date,
       hour: entry.preferredHour,
       customerName: entry.playerName,
       customerPhone: entry.playerPhone,
       source: 'قائمة الانتظار',
-      paymentMethod: 'انستاباي',
+      paymentMethod: 'transfer',
       totalPrice: price.finalPrice,
       depositPaid: deposit,
-      status: 'confirmed',
       notes: 'تم التسكين من قائمة الانتظار',
-    };
-
-    setBookings((prev) => [...prev, newBooking]);
+    });
     setWaitlist((prev) => prev.filter((w) => w.id !== entry.id));
-    showToast(
-      `تم تسكين ${entry.playerName} في ميعاد ${formatHour(
-        entry.preferredHour
-      )}`
-    );
   };
 
-  const handleAddPitch = (pitch) => {
-    setPitches((prev) => [...prev, pitch]);
-    showToast(`تمت إضافة "${pitch.name}" بنجاح!`);
+  const handleAddPitch = async (pitchInput) => {
+    const token = localStorage.getItem('malabak_token');
+    try {
+      const res = await fetch(`${API}/pitches`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify(pitchInput),
+      });
+      const created = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        showToast(created.message || 'تعذر إضافة الملعب', 'warning');
+        return false;
+      }
+      const mapped = mapBackendPitch(created);
+      setPitches((prev) => [mapped, ...prev]);
+      showToast(`تمت إضافة "${mapped.name}" بنجاح!`);
+      return true;
+    } catch {
+      showToast('تعذر الاتصال بالخادم لإضافة الملعب', 'warning');
+      return false;
+    }
   };
 
-  const handleUpdatePitch = (id, patch) => {
-    setPitches((prev) =>
-      prev.map((p) => (p.id === id ? { ...p, ...patch } : p))
-    );
-    showToast(`تم تحديث بيانات الملعب (${formatEGP(patch.basePrice)})`);
+  const handleUpdatePitch = async (id, patch) => {
+    const token = localStorage.getItem('malabak_token');
+    try {
+      const res = await fetch(`${API}/pitches/${id}`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify(patch),
+      });
+      const updated = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        showToast(updated.message || 'تعذر تحديث بيانات الملعب', 'warning');
+        return;
+      }
+      const mapped = mapBackendPitch(updated);
+      setPitches((prev) => prev.map((p) => (p.id === id ? mapped : p)));
+      loadFromBackend();
+      showToast(`تم تحديث بيانات الملعب (${formatEGP(mapped.basePrice)})`);
+    } catch {
+      showToast('تعذر الاتصال بالخادم لتحديث الملعب', 'warning');
+    }
   };
 
-  const handleDeletePitch = (id) => {
-    setPitches((prev) => prev.filter((p) => p.id !== id));
-    setBookings((prev) => prev.filter((b) => b.pitchId !== id));
-    setWaitlist((prev) => prev.filter((w) => w.pitchId !== id));
-    if (selectedPitchId === id) setSelectedPitchId('all');
-    showToast('تم حذف الملعب وحجوزاته.', 'warning');
+  const handleDeletePitch = async (id) => {
+    const token = localStorage.getItem('malabak_token');
+    try {
+      const res = await fetch(`${API}/pitches/${id}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        showToast(data.message || 'تعذر حذف الملعب', 'warning');
+        return;
+      }
+      setPitches((prev) => prev.filter((p) => p.id !== id));
+      setOwnerSlots((prev) => prev.filter((s) => String(s.pitchId) !== String(id)));
+      if (selectedPitchId === id) setSelectedPitchId('all');
+      showToast('تم حذف الملعب.', 'warning');
+    } catch {
+      showToast('تعذر الاتصال بالخادم لحذف الملعب', 'warning');
+    }
+  };
+
+  const handleAddAvailableSlots = async (slotPayload) => {
+    const token = localStorage.getItem('malabak_token');
+    try {
+      const res = await fetch(`${API}/slots`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify(slotPayload),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        showToast(data.message || 'تعذر نشر المواعيد المتاحة', 'warning');
+        return false;
+      }
+      const createdCount = data.created?.length || 0;
+      if (createdCount > 0) {
+        setOwnerSlots((prev) => [...prev, ...data.created]);
+        showToast(`تم نشر ${createdCount} موعد متاح في قسم "احجز ميعاد"!`);
+      } else {
+        showToast('المواعيد المختارة منشورة بالفعل', 'warning');
+      }
+      return true;
+    } catch {
+      showToast('تعذر الاتصال بالخادم لنشر المواعيد', 'warning');
+      return false;
+    }
+  };
+
+  const handleDeleteAvailableSlot = async (slotId) => {
+    const token = localStorage.getItem('malabak_token');
+    try {
+      const res = await fetch(`${API}/slots/${slotId}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        showToast(data.message || 'تعذر إلغاء نشر الموعد', 'warning');
+        return;
+      }
+      setOwnerSlots((prev) => prev.filter((s) => String(s.id) !== String(slotId)));
+      showToast('تم إلغاء نشر الموعد.', 'warning');
+    } catch {
+      showToast('تعذر الاتصال بالخادم', 'warning');
+    }
   };
 
   const handleClearAllData = () => {
-    localStorage.removeItem(STORAGE_KEY);
-    setPitches([]);
-    setBookings([]);
     setWaitlist([]);
     setPricingRules(defaultPricingRules);
     setDepositSettings(defaultDepositSettings);
     setConflictBlocksCount(0);
     setSelectedPitchId('all');
     setActiveTab('overview');
-    showToast('تم مسح كل البيانات والبدء من جديد', 'warning');
+    showToast('تمت إعادة ضبط إعدادات التسعير وقائمة الانتظار', 'warning');
   };
 
   const badges = {
-    todayBookings: bookings.filter(
-      (b) => b.date === TODAY && b.status !== 'cancelled'
-    ).length,
+    todayBookings: bookings.filter((b) => b.date === TODAY && b.status !== 'cancelled').length,
     pitchesCount: pitches.length,
     waitlistCount: waitlist.filter((w) => w.status === 'waiting').length,
   };
@@ -355,9 +508,7 @@ export default function OwnerApp() {
           onOpenNewBooking={handleOpenNewBooking}
           onOpenNewPitch={() => setActiveTab('pitches')}
           theme={theme}
-          onToggleTheme={() =>
-            setTheme((t) => (t === 'dark' ? 'light' : 'dark'))
-          }
+          onToggleTheme={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
         />
 
         <main className="mx-auto w-full max-w-7xl flex-1 p-3 sm:p-6">
@@ -379,10 +530,13 @@ export default function OwnerApp() {
             <ScheduleTab
               pitches={pitches}
               bookings={bookings}
+              ownerSlots={ownerSlots}
               pricingRules={pricingRules}
               selectedPitchId={selectedPitchId}
               onSelectBooking={setSelectedBooking}
               onOpenNewBooking={handleOpenNewBooking}
+              onAddAvailableSlots={handleAddAvailableSlots}
+              onDeleteAvailableSlot={handleDeleteAvailableSlot}
               onGoToPitches={() => setActiveTab('pitches')}
             />
           )}
@@ -390,9 +544,15 @@ export default function OwnerApp() {
           {activeTab === 'pitches' && (
             <PitchesTab
               pitches={pitches}
+              defaultOwnerPhone={currentUser?.phone || ''}
+              defaultGovernorate={currentUser?.city || 'القاهرة'}
               onAddPitch={handleAddPitch}
               onUpdatePitch={handleUpdatePitch}
               onDeletePitch={handleDeletePitch}
+              onManageSchedule={(pitchId) => {
+                setSelectedPitchId(pitchId);
+                setActiveTab('schedule');
+              }}
             />
           )}
 
@@ -436,14 +596,11 @@ export default function OwnerApp() {
         </main>
       </div>
 
-      {/* Add New Booking Modal */}
       {bookingModalState.isOpen && (
         <BookingModal
           key={bookingModalState.key}
           isOpen={bookingModalState.isOpen}
-          onClose={() =>
-            setBookingModalState((prev) => ({ ...prev, isOpen: false }))
-          }
+          onClose={() => setBookingModalState((prev) => ({ ...prev, isOpen: false }))}
           pitches={pitches}
           bookings={bookings}
           pricingRules={pricingRules}
@@ -454,7 +611,6 @@ export default function OwnerApp() {
         />
       )}
 
-      {/* Booking Details Modal */}
       <BookingDetailsModal
         booking={selectedBooking}
         pitch={selectedBookingPitch}
@@ -465,7 +621,6 @@ export default function OwnerApp() {
         onCancelBooking={handleCancelBooking}
       />
 
-      {/* Toast Notification */}
       {toast && (
         <div className="fixed bottom-4 left-4 right-4 z-50 mx-auto flex max-w-md items-center gap-2.5 rounded-2xl bg-slate-900 px-4 py-3 text-xs font-bold text-white shadow-xl dark:border dark:border-slate-700 dark:bg-slate-800 sm:right-auto">
           {toast.type === 'warning' ? (

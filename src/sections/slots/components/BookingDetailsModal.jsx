@@ -18,6 +18,33 @@ import {
 import { calculateBookingPrice } from '../utils/bookingEngine';
 import TacticalPitchView from './TacticalPitchView';
 
+function shrinkImage(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('تعذر قراءة الصورة'));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error('الملف ليس صورة صالحة'));
+      img.onload = () => {
+        const maxSide = 1000;
+        const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(img.width * scale);
+        canvas.height = Math.round(img.height * scale);
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        let dataUrl = canvas.toDataURL('image/jpeg', 0.7);
+        if (dataUrl.length > 800000) {
+          dataUrl = canvas.toDataURL('image/jpeg', 0.45);
+        }
+        resolve(dataUrl);
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
 export default function BookingDetailsModal({
   container,
   show,
@@ -35,6 +62,10 @@ export default function BookingDetailsModal({
   const [hasReferee, setHasReferee] = useState(false);
   const [isFilmed, setIsFilmed] = useState(false);
   const [bookingType, setBookingType] = useState('full');
+  const [paymentMethod, setPaymentMethod] = useState('transfer');
+  const [proof, setProof] = useState(null);
+  const [proofBusy, setProofBusy] = useState(false);
+  const [copiedPhone, setCopiedPhone] = useState(false);
   const [chatInput, setChatInput] = useState('');
   const [selectedPlayer, setSelectedPlayer] = useState(null);
 
@@ -54,6 +85,9 @@ export default function BookingDetailsModal({
         initialOptions?.bookingType ||
           (slot.status === 'needs_players' ? 'join_spot' : 'full')
       );
+      setPaymentMethod(initialOptions?.paymentMethod || 'transfer');
+      setProof(null);
+      setCopiedPhone(false);
       setSelectedPlayer(null);
     }
   }, [slot, initialOptions]);
@@ -61,15 +95,38 @@ export default function BookingDetailsModal({
   if (!slot || !pitch) return null;
 
   const isBooked = slot.status === 'booked';
+  const ownerPhone = slot.ownerPhone || pitch.ownerPhone || '';
   // انضمام لتقسيمة مفتوحة: الحكم والتصوير بيتقفلوا على اختيارات صاحب الحجز
   const extrasLocked = bookingType === 'join_spot' && slot.status === 'needs_players';
-  const remainingPlayers = Math.max(0, slot.totalCapacity - slot.joinedPlayers.length);
+  const remainingPlayers = Math.max(0, slot.totalCapacity - (slot.joinedPlayers?.length || 0));
   const pricing = calculateBookingPrice({
     format: slot.format,
     startHour: slot.startHour,
     hasReferee,
     isFilmed,
+    customBasePrice: slot.price,
   });
+
+  const handleCopyPhone = () => {
+    if (!ownerPhone) return;
+    navigator.clipboard?.writeText(ownerPhone).catch(() => {});
+    setCopiedPhone(true);
+    window.setTimeout(() => setCopiedPhone(false), 2500);
+  };
+
+  const handleProofFile = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setProofBusy(true);
+    try {
+      const dataUrl = await shrinkImage(file);
+      setProof({ dataUrl, name: file.name });
+    } catch {
+      setProof(null);
+    } finally {
+      setProofBusy(false);
+    }
+  };
 
   const handleChatSubmit = (e) => {
     e.preventDefault();
@@ -347,6 +404,91 @@ export default function BookingDetailsModal({
                   </div>
                 </div>
 
+                {/* Owner Transfer Phone & Payment Method */}
+                <div
+                  className="p-3 rounded-3 mb-3"
+                  style={{
+                    background: 'rgba(16, 185, 129, 0.1)',
+                    border: '1.5px solid rgba(52, 211, 153, 0.45)',
+                  }}
+                >
+                  <div className="d-flex justify-content-between align-items-center gap-2 mb-1">
+                    <span className="small fw-bold text-success">
+                      <i className="bi bi-phone-vibrate-fill ms-1" />
+                      رقم هاتف صاحب الملعب لتحويل الحجز
+                    </span>
+                    {ownerPhone && (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant={copiedPhone ? 'success' : 'outline-success'}
+                        onClick={handleCopyPhone}
+                      >
+                        {copiedPhone ? 'تم النسخ ✓' : 'نسخ الرقم'}
+                      </Button>
+                    )}
+                  </div>
+                  <div
+                    className="fs-5 fw-black text-white my-1"
+                    dir="ltr"
+                    data-testid="modal-owner-phone"
+                    style={{ letterSpacing: '0.5px' }}
+                  >
+                    {ownerPhone || 'غير مسجل'}
+                  </div>
+                  <div className="small text-white-50 mb-2">
+                    حوّل قيمة الحجز (فودافون كاش / إنستاباي) على الرقم الموضح أعلاه ثم أكمل تأكيد الحجز.
+                  </div>
+
+                  <div className="d-flex flex-wrap gap-3 small mt-2 pt-2 border-top border-secondary border-opacity-25">
+                    <Form.Check
+                      type="radio"
+                      id="pay-transfer"
+                      name="paymentMethod"
+                      label="تحويل على رقم صاحب الملعب"
+                      checked={paymentMethod === 'transfer'}
+                      disabled={isBooked}
+                      onChange={() => setPaymentMethod('transfer')}
+                    />
+                    <Form.Check
+                      type="radio"
+                      id="pay-cash"
+                      name="paymentMethod"
+                      label="كاش في الملعب"
+                      checked={paymentMethod === 'cash'}
+                      disabled={isBooked}
+                      onChange={() => setPaymentMethod('cash')}
+                    />
+                  </div>
+
+                  {paymentMethod === 'transfer' && !isBooked && (
+                    <div className="mt-2">
+                      <Form.Label htmlFor="slot-transfer-proof" className="small text-white-50 mb-1">
+                        إيصال التحويل (اختياري):
+                      </Form.Label>
+                      <Form.Control
+                        id="slot-transfer-proof"
+                        type="file"
+                        size="sm"
+                        accept="image/*"
+                        className="turf-input"
+                        disabled={proofBusy}
+                        onChange={handleProofFile}
+                      />
+                      {proof && (
+                        <div className="d-flex align-items-center gap-2 mt-2 small text-success">
+                          <img
+                            src={proof.dataUrl}
+                            alt="إيصال التحويل"
+                            style={{ width: 48, height: 48, objectFit: 'cover', borderRadius: 8 }}
+                          />
+                          <span>{proof.name}</span>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+
                 {/* Detailed Breakdown */}
                 <div className="p-3 rounded-3 mb-3" style={{ background: 'rgba(2, 12, 6, 0.85)', border: '1px solid rgba(255,255,255,0.12)' }}>
                   <div className="d-flex justify-content-between small mb-2">
@@ -401,6 +543,9 @@ export default function BookingDetailsModal({
                       hasReferee,
                       isFilmed,
                       bookingType,
+                      paymentMethod,
+                      proofImage: paymentMethod === 'transfer' ? proof?.dataUrl || '' : '',
+                      proofName: paymentMethod === 'transfer' ? proof?.name || '' : '',
                     })
                   }
                 >

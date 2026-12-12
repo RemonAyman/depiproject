@@ -1,4 +1,4 @@
-import { Routes, Route, Link } from 'react-router-dom';
+import { Routes, Route, Link, Navigate } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 import { AuthProvider } from './sections/depi/context/AuthContext.jsx';
@@ -9,8 +9,7 @@ import Footer from './sections/depi/shared/components/Footer.jsx';
 
 import Home from './sections/depi/pages/Home.jsx';
 import Login from './sections/depi/pages/Login.jsx';
-import DepiSearch from './sections/depi/pages/Search.jsx';
-import Booking from './sections/depi/pages/Booking.jsx';
+import MyBookings from './sections/depi/pages/MyBookings.jsx';
 import Dashboard from './sections/depi/pages/Dashboard.jsx';
 
 import ExploreRoutes from './sections/explore/ExploreRoutes.jsx';
@@ -68,23 +67,16 @@ export default function App() {
               }
             />
             <Route
-              path="/search"
-              element={
-                <div className="sec-depi">
-                  <DepiSearch />
-                </div>
-              }
-            />
-            <Route
-              path="/booking"
+              path="/my-bookings"
               element={
                 <div className="sec-depi">
                   <ProtectedRoute>
-                    <Booking />
+                    <MyBookings />
                   </ProtectedRoute>
                 </div>
               }
             />
+            <Route path="/booking" element={<Navigate to="/slots" replace />} />
             <Route
               path="/dashboard"
               element={

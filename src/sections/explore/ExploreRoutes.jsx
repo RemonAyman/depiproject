@@ -79,7 +79,7 @@ function PitchDetails() {
           className="w-full inline-flex items-center justify-center gap-2 px-4 py-2 rounded-[10px] border border-[#22422f] text-[#8fe0b0] text-sm font-bold hover:bg-[#142a1d] transition"
         >
           <ArrowRight className="w-4 h-4" />
-          <span>العودة إلى صفحة البحث</span>
+          <span>العودة إلى الخريطة</span>
         </Link>
       </div>
     </div>

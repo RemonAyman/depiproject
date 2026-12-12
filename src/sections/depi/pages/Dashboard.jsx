@@ -1,34 +1,91 @@
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { fields } from "../data/homeData.js";
 import { useAuth } from "../context/AuthContext.jsx";
 import Card from "../shared/components/Card.jsx";
-import { readSiteBookings } from "../../../shell/siteStore.js";
+import Button from "../shared/components/Button.jsx";
+import Loader from "../shared/components/Loader.jsx";
+import { API } from "../../../lib/api.js";
 
-/** حجوزات الموقع كلها (صفحة الحجز + صفحة المواعيد) بصيغة العرض هنا */
-function readBookings() {
-  return readSiteBookings().map((booking) => ({
-    id: booking.id,
-    fieldName: booking.pitchName,
-    playerName: booking.organizerName,
-    playerPhone: booking.phone,
-    date: booking.date,
-    time: booking.timeLabel,
-    price: booking.total,
-  }));
-}
+
+
+const STATUS_LABELS = {
+  confirmed: { text: "مؤكد", bg: "#dcfce7", color: "#166534" },
+  pending_deposit: { text: "في انتظار تأكيد التحويل", bg: "#fef3c7", color: "#92400e" },
+  pending: { text: "قيد المراجعة", bg: "#fef3c7", color: "#92400e" },
+  cancelled: { text: "ملغي", bg: "#fee2e2", color: "#991b1b" },
+};
 
 export default function Dashboard() {
   const { currentUser } = useAuth();
-  const [bookings] = useState(() => readBookings());
+  const [pitches, setPitches] = useState([]);
+  const [bookings, setBookings] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  const loadOwnerData = useCallback(async () => {
+    const token = localStorage.getItem("malabak_token");
+    if (!token) {
+      setLoading(false);
+      return;
+    }
+    setError("");
+    try {
+      const [pitchesRes, bookingsRes] = await Promise.all([
+        fetch(`${API}/pitches/mine`, { headers: { Authorization: `Bearer ${token}` } }),
+        fetch(`${API}/bookings/owner`, { headers: { Authorization: `Bearer ${token}` } }),
+      ]);
+      if (!pitchesRes.ok || !bookingsRes.ok) {
+        throw new Error("تعذر تحميل بيانات صاحب الملعب");
+      }
+      const [pitchesData, bookingsData] = await Promise.all([
+        pitchesRes.json(),
+        bookingsRes.json(),
+      ]);
+      setPitches(Array.isArray(pitchesData) ? pitchesData : []);
+      setBookings(Array.isArray(bookingsData) ? bookingsData : []);
+    } catch (err) {
+      setError(err.message || "حدث خطأ أثناء تحميل البيانات");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadOwnerData();
+  }, [loadOwnerData]);
+
+  async function updateStatus(bookingId, status) {
+    const token = localStorage.getItem("malabak_token");
+    if (!token) return;
+    try {
+      const res = await fetch(`${API}/bookings/${bookingId}/status`, {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ status }),
+      });
+      const updated = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(updated.message || "تعذر تحديث الحالة");
+      setBookings((prev) =>
+        prev.map((item) => (String(item.id) === String(bookingId) ? updated : item))
+      );
+    } catch (err) {
+      setError(err.message);
+    }
+  }
 
   const today = new Date().toISOString().slice(0, 10);
-  const todayCount = useMemo(
-    () => bookings.filter((item) => item.date === today).length,
-    [bookings, today],
+  const activeBookings = useMemo(
+    () => bookings.filter((b) => b.status !== "cancelled"),
+    [bookings]
   );
-  const revenue = bookings.reduce((sum, item) => sum + Number(item.price || 0), 0);
-  const myField = fields.find((field) => field.name === currentUser?.fieldName);
+  const todayCount = useMemo(
+    () => activeBookings.filter((item) => item.date === today).length,
+    [activeBookings, today]
+  );
+  const revenue = activeBookings.reduce((sum, item) => sum + Number(item.price || 0), 0);
 
   return (
     <div>
@@ -36,92 +93,127 @@ export default function Dashboard() {
         <div className="wrap">
           <header className="head">
             <h1 className="title">أهلاً {currentUser?.name}</h1>
-            <p className="desc">دي لوحة تحكم الملعب. تابع الحجوزات الواردة وإحصائيات ملعبك.</p>
-            <p style={{ marginTop: "1rem" }}>
+            <p className="desc">دي لوحة ملخص حسابك. تابع الملاعب والحجوزات الواردة من قاعدة البيانات.</p>
+            <div style={{ marginTop: "1rem", display: "flex", gap: "0.75rem", flexWrap: "wrap" }}>
               <Link to="/owner" className="btn primary">
-                افتح لوحة إدارة الملاعب الكاملة
+                افتح لوحة إدارة الملاعب والمواعيد الكاملة
               </Link>
-            </p>
+              <Button type="button" variant="ghost" onClick={loadOwnerData}>
+                تحديث البيانات
+              </Button>
+            </div>
           </header>
 
-          <div className="sh-stats">
-            <Card>
-              <p className="sh-stat-label">ملعبك</p>
-              <strong className="name">{currentUser?.fieldName || "—"}</strong>
-              <p className="sh-muted">{currentUser?.city || "لم تُحدد المحافظة"}</p>
-            </Card>
-            <Card>
-              <p className="sh-stat-label">حجوزات النهاردة</p>
-              <strong className="sh-stat-num">{todayCount}</strong>
-              <p className="sh-muted">من أصل {bookings.length} حجز</p>
-            </Card>
-            <Card>
-              <p className="sh-stat-label">قيمة الحجوزات</p>
-              <strong className="sh-stat-num">{revenue}</strong>
-              <p className="sh-muted">جنيه مصري</p>
-            </Card>
-          </div>
+          {error ? (
+            <p className="sh-error" role="alert" style={{ marginBottom: "1rem" }}>
+              {error}
+            </p>
+          ) : null}
 
-          <section style={{ marginTop: "2rem" }}>
-            <header className="head">
-              <h2 className="title">بيانات الملعب</h2>
-            </header>
-            <Card>
-              {currentUser?.fieldName ? (
-                <>
-                  <h3 className="name">{currentUser.fieldName}</h3>
-                  <p className="where">
-                    <i className="fa-solid fa-location-dot"></i> {currentUser.address || "بدون عنوان"} —{" "}
-                    {currentUser.city}
-                  </p>
-                  {myField && (
-                    <p className="desc">
-                      سعر الساعة على المنصة: {myField.price} ج.م، والتقييم {myField.rating} من 5.
-                    </p>
-                  )}
-                  {!myField && (
-                    <p className="desc">ملعبك متسجل في حسابك، وهيظهر للاعبين ضمن ملاعب المنصة.</p>
-                  )}
-                </>
-              ) : (
-                <p className="desc">لسه ما أضفتش اسم الملعب على الحساب.</p>
-              )}
-            </Card>
-          </section>
-
-          <section style={{ marginTop: "2rem" }}>
-            <header className="head">
-              <h2 className="title">الحجوزات الواردة</h2>
-              <p className="desc">الطلبات اللي وصلتك من اللاعبين.</p>
-            </header>
-            {bookings.length === 0 ? (
-              <p className="desc">لا توجد حجوزات واردة حتى الآن.</p>
-            ) : (
-              <div className="sh-list">
-                {bookings.map((item) => (
-                  <Card key={item.id} className="sh-booking">
-                    <div>
-                      <h3 className="name">{item.fieldName}</h3>
-                      <p className="sh-muted">
-                        {item.playerName}
-                        {item.playerPhone ? (
-                          <>
-                            {" — "}
-                            <span dir="ltr">{item.playerPhone}</span>
-                          </>
-                        ) : null}
-                      </p>
-                    </div>
-                    <p>
-                      {item.date} — {item.time}
-                      <br />
-                      <strong>{item.price} ج.م</strong>
-                    </p>
-                  </Card>
-                ))}
+          {loading ? (
+            <Loader label="جاري تحميل بيانات حسابك..." />
+          ) : (
+            <>
+              <div className="sh-stats">
+                <Card>
+                  <p className="sh-stat-label">ملاعبك المسجلة</p>
+                  <strong className="sh-stat-num">{pitches.length}</strong>
+                  <p className="sh-muted">{pitches[0]?.name || currentUser?.fieldName || "أضف ملعبك من اللوحة"}</p>
+                </Card>
+                <Card>
+                  <p className="sh-stat-label">حجوزات النهاردة</p>
+                  <strong className="sh-stat-num">{todayCount}</strong>
+                  <p className="sh-muted">من أصل {activeBookings.length} حجز نشط</p>
+                </Card>
+                <Card>
+                  <p className="sh-stat-label">إجمالي قيمة الحجوزات</p>
+                  <strong className="sh-stat-num">{revenue}</strong>
+                  <p className="sh-muted">جنيه مصري</p>
+                </Card>
               </div>
-            )}
-          </section>
+
+              <section style={{ marginTop: "2rem" }}>
+                <header className="head">
+                  <h2 className="title">الحجوزات الواردة</h2>
+                  <p className="desc">الحجوزات المرتبطة بملاعبك وحسابك.</p>
+                </header>
+                {bookings.length === 0 ? (
+                  <p className="desc">لا توجد حجوزات واردة حتى الآن.</p>
+                ) : (
+                  <div className="sh-list">
+                    {bookings.map((item) => {
+                      const st = STATUS_LABELS[item.status] || STATUS_LABELS.confirmed;
+                      return (
+                        <Card key={item.id} className="sh-booking" style={{ display: "grid", gap: "0.75rem" }}>
+                          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "0.5rem" }}>
+                            <div>
+                              <small style={{ color: "#64748b", fontWeight: 700 }}>
+                                #{item.bookingCode || item.id}
+                              </small>
+                              <h3 className="name" style={{ margin: "0.15rem 0" }}>{item.fieldName}</h3>
+                              <p className="sh-muted">
+                                اللاعب: {item.playerName}
+                                {item.playerPhone ? (
+                                  <>
+                                    {" — "}
+                                    <span dir="ltr">{item.playerPhone}</span>
+                                  </>
+                                ) : null}
+                              </p>
+                            </div>
+                            <span
+                              style={{
+                                padding: "0.3rem 0.7rem",
+                                borderRadius: 999,
+                                fontSize: "0.8rem",
+                                fontWeight: 700,
+                                background: st.bg,
+                                color: st.color,
+                              }}
+                            >
+                              {st.text}
+                            </span>
+                          </div>
+
+                          <p style={{ margin: 0 }}>
+                            {item.date} — {item.time} • <strong>{item.price} ج.م</strong>
+                            {item.ownerPhone ? (
+                              <>
+                                {" "}• رقم التحويل:{" "}
+                                <strong dir="ltr">{item.ownerPhone}</strong>
+                              </>
+                            ) : null}
+                          </p>
+
+                          {item.status !== "cancelled" && (
+                            <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
+                              {item.status !== "confirmed" && (
+                                <Button
+                                  type="button"
+                                  size="small"
+                                  onClick={() => updateStatus(item.id, "confirmed")}
+                                >
+                                  تأكيد الحجز
+                                </Button>
+                              )}
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="small"
+                                onClick={() => updateStatus(item.id, "cancelled")}
+                              >
+                                إلغاء الحجز
+                              </Button>
+                            </div>
+                          )}
+                        </Card>
+                      );
+                    })}
+                  </div>
+                )}
+              </section>
+            </>
+          )}
         </div>
       </main>
     </div>

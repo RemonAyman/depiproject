@@ -1,3 +1,7 @@
-node_modules
-dist
-.vercel
+node_modules/
+server/node_modules/
+server/.mongo-data/
+dist/
+.vercel/
+.env
+server/.env

@@ -9,7 +9,10 @@
     "build": "vite build",
     "preview": "vite preview --port 4173 --strictPort",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "server:dev": "npm --prefix server run dev",
+    "server:start": "npm --prefix server start",
+    "dev:all": "concurrently -k -n API,WEB \"npm:server:dev\" \"npm:dev\""
   },
   "dependencies": {
     "@tanstack/react-query": "^5.66.0",
@@ -31,6 +34,7 @@
     "@vitejs/plugin-react": "^6.3.0",
     "tailwindcss": "^4.3.5",
     "vite": "^8.4.0",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "concurrently": "^9.1.2"
   }
 }
