@@ -167,11 +167,6 @@ export default function Login() {
     }
   }
 
-  function fillQuickCredentials(email, password) {
-    setLoginData({ email, password });
-    setErrors({});
-  }
-
   function updateLogin(field, value) {
     setLoginData((data) => ({ ...data, [field]: value }));
     setErrors((current) => ({ ...current, [field]: "", form: "" }));
@@ -307,21 +302,6 @@ export default function Login() {
                 fontSize: "0.84rem",
               }}
             >
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "0.5rem", flexWrap: "wrap" }}>
-                <div>
-                  <div><strong>حساب صاحب الملعب الجاهز:</strong></div>
-                  <div>الإيميل: <span dir="ltr">owner@mal3ab.app</span></div>
-                  <div style={{ opacity: 0.8 }}>كلمة المرور: <span dir="ltr">owner1234</span></div>
-                </div>
-                <button
-                  type="button"
-                  className="btn outline small"
-                  style={{ height: "auto", padding: "0.45rem 0.8rem", fontSize: "0.8rem" }}
-                  onClick={() => fillQuickCredentials("owner@mal3ab.app", "owner1234")}
-                >
-                  تعبئة دخول المالك
-                </button>
-              </div>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "0.5rem", flexWrap: "wrap", borderTop: "1px solid var(--border)", paddingTop: "0.6rem" }}>
                 <span>لاعب جديد؟ أنشئ حسابك بإيميلك الخاص الآن</span>
                 <button
