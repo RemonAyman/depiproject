@@ -35,6 +35,26 @@ export async function connectDB() {
   console.log('Local persistent MongoDB connected at', dbPath);
 }
 
+/**
+ * اتصال واحد متكرر الاستخدام للبيئات اللي بتشتغل كدالة (Vercel serverless).
+ * بيرجع نفس نسخة mongoose اللي الموديلات مستخدمها.
+ */
+export async function connectOnce() {
+  if (mongoose.connection.readyState === 1) return;
+  if (!globalThis.__malabakDbPromise) {
+    globalThis.__malabakDbPromise = mongoose
+      .connect(process.env.MONGODB_URI, {
+        serverSelectionTimeoutMS: 10000,
+        maxPoolSize: 5,
+      })
+      .catch((err) => {
+        globalThis.__malabakDbPromise = null;
+        throw err;
+      });
+  }
+  await globalThis.__malabakDbPromise;
+}
+
 process.on('SIGINT', async () => {
   await mongoose.disconnect().catch(() => {});
   if (localMongo) await localMongo.stop().catch(() => {});

@@ -1,4 +1,5 @@
 import 'express-async-errors';
+import { pathToFileURL } from 'node:url';
 import 'dotenv/config';
 import express from 'express';
 import cors from 'cors';
@@ -35,8 +36,8 @@ export function createApp() {
 }
 
 const isDirectRun =
-  process.argv[1] &&
-  import.meta.url.endsWith(process.argv[1].replace(/\\/g, '/').split('/').pop());
+  Boolean(process.argv[1]) &&
+  import.meta.url === pathToFileURL(process.argv[1]).href;
 
 if (isDirectRun) {
   const app = createApp();
