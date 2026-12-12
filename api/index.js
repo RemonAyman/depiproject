@@ -40,6 +40,8 @@ export default async function handler(req, res) {
       parsed.searchParams.delete('__path');
       const rest = parsed.searchParams.toString();
       req.url = originalPath + (rest ? `?${rest}` : '');
+      // لو الاستضافة حطت query جاهز على الطلب، نشيله عشان إكسبرس يقرأ الرابط الجديد بعد التنضيف
+      if (Object.prototype.hasOwnProperty.call(req, 'query')) delete req.query;
     }
   } catch {
     /* ignore malformed url */
