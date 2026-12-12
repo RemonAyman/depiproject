@@ -19,7 +19,9 @@ export default function BookingsPage({ user }) {
 
   // الحجوزات اللي المستخدم الحالي هو منظمها
   // الحجوزات اللي جاية من الموقع (ومحجوزة قبل كده) بتتحسب لحساب اللاعب الحالي
-  const myBookings = bookings.filter((b) => b.organizerId === user.id || b.organizerId === 'u1')
+  const myBookings = bookings.filter(
+    (b) => b.mine || b.organizerId === user.id || b.organizerId === 'u1'
+  )
 
   if (loading) return <p className="card center">جاري التحميل...</p>
   if (error) return <p className="card center">⚠️ اتأكد إن السيرفر شغال (npm run dev)</p>

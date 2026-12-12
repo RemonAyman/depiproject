@@ -226,7 +226,17 @@ export default function MyBookings() {
                   ) : null}
 
                   {!isCancelled ? (
-                    <div style={{ display: "flex", justifyContent: "flex-end" }}>
+                    <div
+                      style={{
+                        display: "flex",
+                        justifyContent: "flex-end",
+                        alignItems: "center",
+                        gap: "0.5rem",
+                      }}
+                    >
+                      <Link to={`/split/bill/${item.id}`} className="btn outline small">
+                        قسّم الفاتورة
+                      </Link>
                       <Button
                         type="button"
                         variant="ghost"
