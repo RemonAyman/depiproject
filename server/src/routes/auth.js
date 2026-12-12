@@ -3,6 +3,9 @@ import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import User from '../models/User.js';
 import Pitch from '../models/Pitch.js';
+import Slot from '../models/Slot.js';
+import Booking from '../models/Booking.js';
+import Resource from '../models/Resource.js';
 import { protect } from '../middleware/auth.js';
 
 const router = Router();
@@ -104,5 +107,24 @@ router.post('/login', async (req, res) => {
 });
 
 router.get('/me', protect, (req, res) => res.json({ user: publicUser(req.user) }));
+
+// مسح الحساب نهائيًا — لازم كلمة المرور الحالية، وبيتمسح معاه كل اللي بتاعه
+router.delete('/me', protect, async (req, res) => {
+  const password = String(req.body?.password || '');
+  if (!password) return res.status(400).json({ message: 'اكتب كلمة المرور لتأكيد مسح الحساب' });
+  const account = await User.findById(req.user._id).select('+password');
+  if (!account) return res.status(401).json({ message: 'الحساب غير موجود' });
+  const matches = await bcrypt.compare(password, account.password);
+  if (!matches) return res.status(400).json({ message: 'كلمة المرور غير صحيحة' });
+
+  const userId = req.user._id;
+  await Booking.deleteMany({ $or: [{ player: userId }, { playerEmail: req.user.email }] });
+  await Resource.deleteMany({ user: userId });
+  await Slot.deleteMany({ owner: userId });
+  await Pitch.deleteMany({ owner: userId });
+  await User.deleteOne({ _id: userId });
+
+  res.json({ deleted: true });
+});
 
 export default router;
