@@ -2,7 +2,7 @@ import { Router } from 'express';
 import Slot from '../models/Slot.js';
 import Pitch from '../models/Pitch.js';
 import { protect, ownerOnly } from '../middleware/auth.js';
-import { getFormatMeta, toLocalDateStr } from '../utils/pricing.js';
+import { getFormatMeta, nowInAppTz } from '../utils/pricing.js';
 
 const router = Router();
 
@@ -11,6 +11,11 @@ export function serializeSlot(slotDoc) {
   const pitchObj = s.pitch && typeof s.pitch === 'object' && s.pitch._id ? s.pitch : null;
   const ownerObj = s.owner && typeof s.owner === 'object' && s.owner._id ? s.owner : null;
   const resolvedPhone = s.ownerPhone || pitchObj?.ownerPhone || ownerObj?.phone || '';
+  // الموعد عدّى لو تاريخه فات، أو تاريخه النهاردة وساعته بدأت خلاص
+  const { dateStr: todayStr, hour: nowHour } = nowInAppTz();
+  const isPast =
+    String(s.dateStr) < todayStr ||
+    (String(s.dateStr) === todayStr && Number(s.startHour) <= nowHour);
 
   return {
     id: String(s._id),
@@ -24,6 +29,7 @@ export function serializeSlot(slotDoc) {
     format: s.format,
     price: s.price ?? null,
     status: s.status,
+    isPast,
     totalCapacity: s.totalCapacity,
     hasReferee: Boolean(s.hasReferee),
     isFilmed: Boolean(s.isFilmed),
@@ -95,7 +101,7 @@ router.post('/', protect, ownerOnly, async (req, res) => {
     return res.status(400).json({ message: 'الملعب والتاريخ والساعات المتاحة مطلوبة' });
   }
 
-  const todayStr = toLocalDateStr();
+  const { dateStr: todayStr, hour: nowHour } = nowInAppTz();
   if (String(dateStr) < todayStr) {
     return res.status(400).json({ message: 'لا يمكن إضافة مواعيد في تاريخ ماضٍ' });
   }
@@ -120,10 +126,15 @@ router.post('/', protect, ownerOnly, async (req, res) => {
 
   const created = [];
   const skipped = [];
+  const passed = [];
 
   for (const h of hoursInput) {
     if (!Number.isInteger(h) || h < 0 || h > 23) {
       return res.status(400).json({ message: 'ساعة غير صالحة' });
+    }
+    if (String(dateStr) === todayStr && h <= nowHour) {
+      passed.push(h);
+      continue;
     }
     const exists = await Slot.exists({ pitch: pitch._id, dateStr, startHour: h });
     if (exists) {
@@ -158,11 +169,18 @@ router.post('/', protect, ownerOnly, async (req, res) => {
     created.push(serializeSlot(populated));
   }
 
+  if (created.length === 0 && passed.length > 0 && skipped.length === 0) {
+    return res.status(400).json({
+      message: 'الساعات دي عدّت النهاردة، اختار ساعة جاية',
+      passed,
+    });
+  }
+
   if (created.length === 0 && skipped.length > 0 && hoursInput.length === 1) {
     return res.status(409).json({ message: 'هذا الموعد مضاف بالفعل لهذا الملعب' });
   }
 
-  res.status(201).json({ created, skipped });
+  res.status(201).json({ created, skipped, passed });
 });
 
 router.patch('/:id', protect, ownerOnly, async (req, res) => {

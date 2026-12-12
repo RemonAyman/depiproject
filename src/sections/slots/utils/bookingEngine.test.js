@@ -5,6 +5,7 @@ import {
   getTodayStr,
   getYesterdayObj,
   isPastDate,
+  isPastSlot,
   processBookingAttempt,
 } from './bookingEngine';
 import { generateInitialSlots } from '../data/pitchesData';
@@ -68,6 +69,26 @@ describe('منع التواريخ اللي فاتت', () => {
     });
     expect(result.ok).toBe(false);
     expect(result.code).toBe('PAST_DATE');
+  });
+});
+
+describe('المواعيد اللي عدّت', () => {
+  const now = new Date('2026-12-12T20:30:00');
+
+  it('ساعة بدأت خلاص النهاردة بتبقى موعد فات', () => {
+    expect(isPastSlot('2026-12-12', 9, now)).toBe(true);
+    expect(isPastSlot('2026-12-12', 19, now)).toBe(true);
+    expect(isPastSlot('2026-12-12', 20, now)).toBe(true);
+  });
+
+  it('ساعة لسه جاية النهاردة مش فاتت', () => {
+    expect(isPastSlot('2026-12-12', 21, now)).toBe(false);
+    expect(isPastSlot('2026-12-12', 23, now)).toBe(false);
+  });
+
+  it('بكرة مش فات وأول إمبارح فات', () => {
+    expect(isPastSlot('2026-12-13', 7, now)).toBe(false);
+    expect(isPastSlot('2026-12-11', 23, now)).toBe(true);
   });
 });
 

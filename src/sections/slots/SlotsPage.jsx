@@ -23,6 +23,7 @@ import {
   getYesterdayObj,
   isEveningSlot,
   isPastDate,
+  isPastSlot,
 } from './utils/bookingEngine';
 import { API } from '../../lib/api.js';
 
@@ -227,6 +228,12 @@ export default function SlotsPage() {
   }, [activeSlot, pitches]);
 
   const handleOpenSlotModal = (slot) => {
+    if (!slot) return;
+    if (slot.isPast === true || isPastSlot(slot.dateStr, slot.startHour)) {
+      setToastMsg('الموعد ده عدّى خلاص، اختار موعد جاي من المواعيد المتاحة.');
+      fetchPitchesAndSlots(selectedDate);
+      return;
+    }
     setBookingError('');
     setModalInitialOptions(null);
     setActiveSlotId(slot.id);
@@ -263,6 +270,15 @@ export default function SlotsPage() {
     }
     if (!intent?.slotId) return;
     if (intent.savedAt && Date.now() - intent.savedAt > 30 * 60 * 1000) return;
+    const pendingSlot = slots.find((s) => String(s.id) === String(intent.slotId));
+    if (
+      pendingSlot &&
+      (pendingSlot.isPast === true ||
+        isPastSlot(pendingSlot.dateStr, pendingSlot.startHour))
+    ) {
+      setToastMsg('الموعد اللي كنت بتحجزه عدّى، اختار موعد جاي.');
+      return;
+    }
     setModalInitialOptions({
       hasReferee: intent.hasReferee,
       isFilmed: intent.isFilmed,

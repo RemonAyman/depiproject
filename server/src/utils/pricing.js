@@ -9,6 +9,32 @@ export const REFEREE_FEE = 150;
 export const FILMING_FEE = 200;
 export const EVENING_START_HOUR = 17;
 
+// السيرفر بيشتغل بتوقيت UTC، والموقع كله بتوقيت مصر — بنحسب «دلوقتي» في القاهرة صريح
+// عشان مقارنة المواعيد ما تفرقش ساعتين في الشتا ولا في الصيف (التوقيت الصيفي)
+export const APP_TIMEZONE = 'Africa/Cairo';
+
+const APP_TZ_FORMATTER = new Intl.DateTimeFormat('en-GB', {
+  timeZone: APP_TIMEZONE,
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  hour: '2-digit',
+  hourCycle: 'h23',
+});
+
+export function nowInAppTz(now = new Date()) {
+  const parts = APP_TZ_FORMATTER.formatToParts(now)
+    .reduce((acc, part) => {
+      acc[part.type] = part.value;
+      return acc;
+    }, {});
+
+  return {
+    dateStr: `${parts.year}-${parts.month}-${parts.day}`,
+    hour: Number(parts.hour),
+  };
+}
+
 export function toLocalDateStr(date = new Date()) {
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, '0');

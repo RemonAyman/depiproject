@@ -73,6 +73,18 @@ export function isPastDate(dateStr, todayStr = getTodayStr()) {
   return dateStr < todayStr;
 }
 
+/**
+ * الموعد بيبقى «عدّى» لو تاريخه فات، أو لو تاريخه النهاردة وساعته بدأت خلاص.
+ * ده اللي بيمنع إن مواعيد النهاردة الصبح تفضل معروضة كإنها متاحة بعد الضهر.
+ */
+export function isPastSlot(dateStr, startHour, now = new Date()) {
+  if (!dateStr) return false;
+  const todayStr = toLocalDateStr(now);
+  if (dateStr < todayStr) return true;
+  if (dateStr > todayStr) return false;
+  return Number(startHour) <= now.getHours();
+}
+
 export function isEveningSlot(startHour) {
   return startHour >= EVENING_START_HOUR;
 }

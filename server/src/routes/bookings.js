@@ -9,7 +9,7 @@ import {
   calculateServerBookingPrice,
   formatHourLabel,
   getFormatMeta,
-  toLocalDateStr,
+  nowInAppTz,
 } from '../utils/pricing.js';
 import { serializeSlot } from './slots.js';
 
@@ -155,9 +155,14 @@ router.post('/', async (req, res) => {
     return res.status(404).json({ message: 'الموعد المطلوب غير موجود' });
   }
 
-  const todayStr = toLocalDateStr();
+  const { dateStr: todayStr, hour: nowHour } = nowInAppTz();
   if (slot.dateStr < todayStr) {
     return res.status(400).json({ message: 'تاريخ في الماضي ممنوع الحجز فيه' });
+  }
+  if (String(slot.dateStr) === todayStr && Number(slot.startHour) <= nowHour) {
+    return res.status(400).json({
+      message: 'الموعد ده عدّى خلاص، اختار موعد جاي من المواعيد المتاحة',
+    });
   }
 
   const pitch = slot.pitch;
@@ -362,6 +367,14 @@ router.post('/owner-manual', ownerOnly, async (req, res) => {
   const startHour = Number(hour);
   const endHour = startHour + 1;
   const timeLabel = `${formatHourLabel(startHour)} - ${formatHourLabel(endHour)}`;
+
+  const { dateStr: todayStr, hour: nowHour } = nowInAppTz();
+  if (String(date) < todayStr) {
+    return res.status(400).json({ message: 'تاريخ في الماضي ممنوع الحجز فيه' });
+  }
+  if (String(date) === todayStr && startHour <= nowHour) {
+    return res.status(400).json({ message: 'الموعد ده عدّى خلاص، اختار موعد جاي' });
+  }
 
   const existingBooking = await Booking.exists({
     fieldId: String(pitch._id),

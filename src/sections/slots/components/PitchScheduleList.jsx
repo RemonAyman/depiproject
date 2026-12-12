@@ -1,7 +1,7 @@
 import React from 'react';
 import { Badge, Col, Row } from 'react-bootstrap';
 import { formatHourLabel } from '../data/pitchesData';
-import { calculateBookingPrice } from '../utils/bookingEngine';
+import { calculateBookingPrice, isPastSlot } from '../utils/bookingEngine';
 
 export default function PitchScheduleList({
   pitches,
@@ -81,6 +81,9 @@ export default function PitchScheduleList({
                   const isBooked = slot.status === 'booked';
                   const isNeedsPlayers = slot.status === 'needs_players';
                   const isMine = myBookingSlotIds.has(slot.id);
+                  // الموعد اللي ساعته عدّت مايتعرضش كإنه متاح — بيتقفل ويتقرأ «انتهى»
+                  const isPast = slot.isPast === true || isPastSlot(slot.dateStr, slot.startHour);
+                  const isLocked = isBooked || isPast;
                   const remainingPlayers = Math.max(
                     0,
                     slot.totalCapacity - slot.joinedPlayers.length
@@ -96,6 +99,8 @@ export default function PitchScheduleList({
 
                   const slotClass = isBooked
                     ? 'slot-booked'
+                    : isPast
+                    ? 'slot-past'
                     : isNeedsPlayers
                     ? 'slot-needs-players'
                     : 'slot-available';
@@ -104,12 +109,12 @@ export default function PitchScheduleList({
                     <Col key={slot.id} xs={12} md={6} xl={4}>
                       <button
                         type="button"
-                        disabled={isBooked}
-                        aria-disabled={isBooked}
+                        disabled={isLocked}
+                        aria-disabled={isLocked}
                         data-testid={`slot-card-${slot.id}`}
                         className={`slot-btn ${slotClass}`}
                         onClick={() => {
-                          if (!isBooked) onSelectSlot(slot);
+                          if (!isLocked) onSelectSlot(slot);
                         }}
                       >
                         <div className="d-flex justify-content-between align-items-center mb-2">
@@ -122,6 +127,8 @@ export default function PitchScheduleList({
                             <Badge bg="danger">
                               {isMine ? 'حجزك (مقفل) ✓' : 'محجوز'}
                             </Badge>
+                          ) : isPast ? (
+                            <Badge bg="secondary">انتهى</Badge>
                           ) : isNeedsPlayers ? (
                             <Badge bg="warning" text="dark" className="pulse-needed">
                               فاضل {remainingPlayers} لاعيبة
@@ -179,6 +186,11 @@ export default function PitchScheduleList({
                               <span className="text-secondary">
                                 <i className="bi bi-lock-fill ms-1" />
                                 غير قابل للاختيار
+                              </span>
+                            ) : isPast ? (
+                              <span className="text-secondary">
+                                <i className="bi bi-clock-history ms-1" />
+                                الموعد عدّى
                               </span>
                             ) : isNeedsPlayers ? (
                               <span className="text-warning">
