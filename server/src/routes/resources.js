@@ -56,8 +56,17 @@ async function seedIfEmpty(collection,userId){
  const count=await Resource.countDocuments({collection,user:userId});
  if(count>0)return;
  const starter=seed[collection]||[];
- if(starter.length)await Resource.insertMany(starter.map(data=>({collection,user:userId,data})));
+ if(starter.length)await Resource.insertMany(starter.map(data=>({collection,user:userId,data:{...data,__demo:true}})));
 }
+// حجوزات وتقسيمات العرض التجريبية: بتتشاف لصاحب الملعب بس، مش لأي لاعب جديد
+const demoIds={};
+function isDemoRow(collection,row){
+ if(row && row.__demo===true)return true;
+ if(!demoIds[collection])demoIds[collection]=new Set((seed[collection]||[]).map((r)=>String(r.id)));
+ return demoIds[collection].has(String(row&&row.id));
+}
+const visibleRows=(req,collection,rows)=>
+ req.user.role==='owner'?rows:rows.filter((row)=>!isDemoRow(collection,row));
 const pickCollection=(req,res)=>allowed.includes(req.params.collection)?true:(res.status(404).json({message:'المسار غير موجود'}),false);
 router.put('/:collection',async(req,res)=>{
  if(!pickCollection(req,res))return;
@@ -77,15 +86,17 @@ router.get('/:collection',async(req,res)=>{
   const seen=new Set(rows.map((r)=>String(r.id)));
   rows=[...real.filter((r)=>!seen.has(String(r.id))),...rows];
  }
- res.json(rows.filter(row=>Object.entries(query).every(([k,v])=>String(row[k])===String(v))));
+ res.json(
+  visibleRows(req,req.params.collection,rows).filter((row)=>Object.entries(query).every(([k,v])=>String(row[k])===String(v)))
+ );
 });
 router.get('/:collection/:id',async(req,res)=>{
  if(!pickCollection(req,res))return;
  const d=await Resource.findOne({collection:req.params.collection,user:req.user._id,$or:idQuery(req.params.id)});
- if(d)return res.json({...d.data,_id:d._id});
+ if(d && !(req.user.role!=='owner' && isDemoRow(req.params.collection,d.data)))return res.json({...d.data,_id:d._id});
  await seedIfEmpty(req.params.collection,req.user._id);
  const seededDoc=await Resource.findOne({collection:req.params.collection,user:req.user._id,$or:idQuery(req.params.id)});
- if(seededDoc)return res.json({...seededDoc.data,_id:seededDoc._id});
+ if(seededDoc && !(req.user.role!=='owner' && isDemoRow(req.params.collection,seededDoc.data)))return res.json({...seededDoc.data,_id:seededDoc._id});
  // لو العنصر مش في القسم، ممكن يكون حجز حقيقي
  if(req.params.collection==='bookings' && mongoose.isValidObjectId(req.params.id)){
   const real=await Booking.findOne({
