@@ -2,14 +2,18 @@ import {Router} from 'express';
 import mongoose from 'mongoose';
 import Resource from '../models/Resource.js';
 import Booking from '../models/Booking.js';
-import {readFileSync} from 'node:fs';
-const seed=JSON.parse(readFileSync(new URL('../config/split-seed.json',import.meta.url),'utf8'));
 import {protect} from '../middleware/auth.js';
 const router=Router();
 router.use(protect);
 router.param('collection',(req,res,next,collection)=>collection==='ownerState' && req.user.role!=='owner' ? res.status(403).json({message:'الصلاحية لصاحب الملعب فقط'}) : next());
 const allowed=['bookings','splits','payments','lobbies','ownerState','slots'];
-const seeded=['bookings','splits','payments','lobbies'];
+// مفيش أي داتا تجريبية بتتزرع. القايمة دي بس عشان صفوف العرض القديمة اللي اتزرعت قبل كده متظهرش لحد
+const legacyDemoIds={
+ bookings:new Set(['b1','b2','b3']),
+ splits:new Set(['4MqRlnno']),
+ payments:new Set(['qMg9Rt4BFIfn','QtuzJEosuteW','YAKLkY5mzQHt']),
+ lobbies:new Set(['l1','l2','buZDHuXu']),
+};
 // بارامترات بيضيفها الاستضافة على الرابط، مش جزء من بيانات المستخدم، ومينفعش تدخل الفلترة
 const ignoredParams=['__path'];
 // الفلترة بتتقري من الرابط نفسه مش من req.query، عشان أي بارامتر زيادة من الاستضافة ميكسرش النتيجة
@@ -50,23 +54,13 @@ async function realBookingsOf(user){
  }).populate('pitch','name').sort({createdAt:-1});
  return rows.map((b)=>bookingToRow(b,user));
 }
-// الزرع بيحصل مرة واحدة لكل مستخدم، وبنناديه قبل قراءة عنصر واحد كمان عشان الروابط المباشرة تشتغل
-async function seedIfEmpty(collection,userId){
- if(!seeded.includes(collection))return;
- const count=await Resource.countDocuments({collection,user:userId});
- if(count>0)return;
- const starter=seed[collection]||[];
- if(starter.length)await Resource.insertMany(starter.map(data=>({collection,user:userId,data:{...data,__demo:true}})));
-}
-// حجوزات وتقسيمات العرض التجريبية: بتتشاف لصاحب الملعب بس، مش لأي لاعب جديد
-const demoIds={};
+// أي صف تجريبي قديم بيتشال من النتيجة، مهما كان نوع الحساب
 function isDemoRow(collection,row){
  if(row && row.__demo===true)return true;
- if(!demoIds[collection])demoIds[collection]=new Set((seed[collection]||[]).map((r)=>String(r.id)));
- return demoIds[collection].has(String(row&&row.id));
+ const ids=legacyDemoIds[collection];
+ return Boolean(ids) && ids.has(String(row&&row.id));
 }
-const visibleRows=(req,collection,rows)=>
- req.user.role==='owner'?rows:rows.filter((row)=>!isDemoRow(collection,row));
+const visibleRows=(collection,rows)=>rows.filter((row)=>!isDemoRow(collection,row));
 const pickCollection=(req,res)=>allowed.includes(req.params.collection)?true:(res.status(404).json({message:'المسار غير موجود'}),false);
 router.put('/:collection',async(req,res)=>{
  if(!pickCollection(req,res))return;
@@ -76,7 +70,6 @@ router.put('/:collection',async(req,res)=>{
 });
 router.get('/:collection',async(req,res)=>{
  if(!pickCollection(req,res))return;
- await seedIfEmpty(req.params.collection,req.user._id);
  const docs=await Resource.find({collection:req.params.collection,user:req.user._id}).sort({createdAt:1});
  const query=filtersFromUrl(req);
  let rows=docs.map(d=>({...d.data,_id:d._id}));
@@ -87,16 +80,13 @@ router.get('/:collection',async(req,res)=>{
   rows=[...real.filter((r)=>!seen.has(String(r.id))),...rows];
  }
  res.json(
-  visibleRows(req,req.params.collection,rows).filter((row)=>Object.entries(query).every(([k,v])=>String(row[k])===String(v)))
+  visibleRows(req.params.collection,rows).filter((row)=>Object.entries(query).every(([k,v])=>String(row[k])===String(v)))
  );
 });
 router.get('/:collection/:id',async(req,res)=>{
  if(!pickCollection(req,res))return;
  const d=await Resource.findOne({collection:req.params.collection,user:req.user._id,$or:idQuery(req.params.id)});
- if(d && !(req.user.role!=='owner' && isDemoRow(req.params.collection,d.data)))return res.json({...d.data,_id:d._id});
- await seedIfEmpty(req.params.collection,req.user._id);
- const seededDoc=await Resource.findOne({collection:req.params.collection,user:req.user._id,$or:idQuery(req.params.id)});
- if(seededDoc && !(req.user.role!=='owner' && isDemoRow(req.params.collection,seededDoc.data)))return res.json({...seededDoc.data,_id:seededDoc._id});
+ if(d && !isDemoRow(req.params.collection,d.data))return res.json({...d.data,_id:d._id});
  // لو العنصر مش في القسم، ممكن يكون حجز حقيقي
  if(req.params.collection==='bookings' && mongoose.isValidObjectId(req.params.id)){
   const real=await Booking.findOne({

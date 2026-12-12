@@ -19,9 +19,7 @@ export default function BookingsPage({ user }) {
 
   // الحجوزات اللي المستخدم الحالي هو منظمها
   // الحجوزات اللي جاية من الموقع (ومحجوزة قبل كده) بتتحسب لحساب اللاعب الحالي
-  const myBookings = bookings.filter(
-    (b) => b.mine || b.organizerId === user.id || b.organizerId === 'u1'
-  )
+  const myBookings = bookings.filter((b) => b.mine || b.organizerId === user.id)
 
   if (loading) return <p className="card center">جاري التحميل...</p>
   if (error) return <p className="card center">⚠️ اتأكد إن السيرفر شغال (npm run dev)</p>
@@ -32,7 +30,9 @@ export default function BookingsPage({ user }) {
       <p className="muted">قسّم الفاتورة على صحابك أو افتح لوبي لو ناقصكم لاعيبة.</p>
 
       {myBookings.length === 0 && (
-        <p className="card center">مفيش حجوزات باسمك. جرّب تبدّل المستخدم لـ "آدم" أو "محمد".</p>
+        <p className="card center">
+          مفيش حجوزات باسمك. احجز ملعب من «احجز ميعاد» وهيظهر هنا على طول.
+        </p>
       )}
 
       {myBookings.map((b) => (
