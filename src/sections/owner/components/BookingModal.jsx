@@ -1,6 +1,6 @@
 import { useState, useMemo } from 'react';
 import { X, ShieldAlert, CheckCircle2, Sparkles } from 'lucide-react';
-import { ALL_HOURS, TODAY, TOMORROW, DAY_AFTER } from '../data/mockData';
+import { ALL_HOURS, TODAY, TOMORROW, DAY_AFTER, UPCOMING_DAYS } from '../data/mockData';
 import {
   formatEGP,
   formatHour,
@@ -167,11 +167,11 @@ export default function BookingModal({
                 onChange={(e) => setDate(e.target.value)}
                 className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm font-semibold text-slate-800 outline-none focus:border-emerald-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
               >
-                <option value={TODAY}>اليوم ({TODAY})</option>
-                <option value={TOMORROW}>غداً ({TOMORROW})</option>
-                <option value={DAY_AFTER}>
-                  {formatArabicDate(DAY_AFTER)} ({DAY_AFTER})
-                </option>
+                {UPCOMING_DAYS.map((iso, index) => (
+                  <option key={iso} value={iso}>
+                    {index === 0 ? 'اليوم' : index === 1 ? 'غداً' : formatArabicDate(iso)} ({iso})
+                  </option>
+                ))}
               </select>
             </div>
 

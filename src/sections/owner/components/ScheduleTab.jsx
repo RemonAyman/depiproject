@@ -11,7 +11,7 @@ import {
   Trash2,
   Radio,
 } from 'lucide-react';
-import { ALL_HOURS, TODAY, TOMORROW, DAY_AFTER } from '../data/mockData';
+import { ALL_HOURS, TODAY, TOMORROW, DAY_AFTER, UPCOMING_DAYS } from '../data/mockData';
 import {
   formatEGP,
   formatHour,
@@ -91,11 +91,22 @@ export default function ScheduleTab({
   const activeMobilePitch =
     visiblePitches.find((p) => p.id === mobilePitchId) || visiblePitches[0];
 
-  const dateOptions = [
-    { iso: TODAY, label: `اليوم (${formatArabicDate(TODAY)})` },
-    { iso: TOMORROW, label: 'غداً' },
-    { iso: DAY_AFTER, label: formatArabicDate(DAY_AFTER) },
-  ];
+  const shortDate = (iso) =>
+    new Date(`${iso}T00:00:00`).toLocaleDateString('ar-EG', {
+      day: 'numeric',
+      month: 'long',
+    });
+
+  // شريط الأيام: 7 أيام من النهاردة، ومفيش أي يوم فات
+  const dateOptions = UPCOMING_DAYS.map((iso, index) => ({
+    iso,
+    label:
+      index === 0
+        ? `اليوم (${shortDate(iso)})`
+        : index === 1
+          ? `غداً (${shortDate(iso)})`
+          : formatArabicDate(iso),
+  }));
 
   const getBookingForSlot = (pitchId, hour) =>
     bookings.find(
