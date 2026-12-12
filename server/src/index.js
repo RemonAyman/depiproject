@@ -12,6 +12,7 @@ import pitchRoutes from './routes/pitches.js';
 import slotRoutes from './routes/slots.js';
 import bookingRoutes from './routes/bookings.js';
 import resourceRoutes from './routes/resources.js';
+import maintenanceRoutes from './routes/maintenance.js';
 
 export function createApp() {
   const app = express();
@@ -27,6 +28,7 @@ export function createApp() {
   app.use('/api/slots', slotRoutes);
   app.use('/api/bookings', bookingRoutes);
   app.use('/api/data', resourceRoutes);
+  app.use('/api/maintenance', maintenanceRoutes);
   app.get('/api/health', (req, res) => res.json({ status: 'ok', service: 'Malabak API' }));
   app.use((err, req, res, next) => {
     console.error(err);
