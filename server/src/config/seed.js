@@ -42,7 +42,7 @@ export async function ensureSeedData() {
       name: process.env.OWNER_NAME || 'صاحب ملعب النصر',
       email: ownerEmail,
       phone: defaultOwnerPhone,
-      password: await bcrypt.hash(process.env.OWNER_PASSWORD || 'owner1234', 12),
+      password: await bcrypt.hash(process.env.OWNER_PASSWORD || 'Owner@123', 12),
       role: 'owner',
       fieldName: 'أرينا مدينة نصر - ملعب أبطال',
       city: 'القاهرة',
@@ -87,7 +87,7 @@ export async function ensureSeedData() {
     if (!u) {
       u = await User.create({
         ...spec,
-        password: await bcrypt.hash('owner1234', 12),
+        password: await bcrypt.hash(process.env.OWNER_PASSWORD || 'Owner@123', 12),
         role: 'owner',
       });
     }
