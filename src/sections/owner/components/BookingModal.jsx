@@ -1,5 +1,5 @@
-import { useState, useMemo } from 'react';
-import { X, ShieldAlert, CheckCircle2, Sparkles } from 'lucide-react';
+import { useState, useMemo, useEffect } from 'react';
+import { X, ShieldAlert, CheckCircle2, Sparkles, Clock } from 'lucide-react';
 import { ALL_HOURS, TODAY, TOMORROW, DAY_AFTER, UPCOMING_DAYS } from '../data/mockData';
 import {
   formatEGP,
@@ -10,6 +10,7 @@ import {
   calculateSlotPrice,
   checkBookingConflict,
 } from '../utils/bookingEngine';
+import { isPastSlotMoment } from '../../../lib/slotTime.js';
 
 export default function BookingModal({
   isOpen,
@@ -27,12 +28,34 @@ export default function BookingModal({
   );
   const [date, setDate] = useState(initialPrefill?.date || TODAY);
   const [hour, setHour] = useState(initialPrefill?.hour ?? 18);
+  const [now, setNow] = useState(() => new Date());
   const [customerName, setCustomerName] = useState('');
   const [customerPhone, setCustomerPhone] = useState('');
   const [source, setSource] = useState('تليفون (إدخال يدوي)');
   const [paymentMethod, setPaymentMethod] = useState('كاش في الملعب');
   const [notes, setNotes] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
+
+  // الساعة بتتحرك، فلو النافذة فاضلة مفتوحة والموعد عدّى بنقفله على طول
+  useEffect(() => {
+    const id = setInterval(() => setNow(new Date()), 30000);
+    return () => clearInterval(id);
+  }, []);
+
+  // الساعات اللي لسه ما عدّتش في اليوم المختار — المواعيد اللي عدّت مش بتتعرض للحجز
+  const bookableHours = useMemo(
+    () => ALL_HOURS.filter((h) => !isPastSlotMoment(date, h, now)),
+    [date, now]
+  );
+  const hourIsPast = isPastSlotMoment(date, hour, now);
+
+  useEffect(() => {
+    if (bookableHours.length === 0) return;
+    if (!bookableHours.includes(Number(hour))) {
+      setHour(bookableHours[0]);
+      setErrorMsg('');
+    }
+  }, [bookableHours, hour]);
 
   const selectedPitch = useMemo(
     () => pitches.find((p) => p.id === pitchId) || pitches[0],
@@ -72,11 +95,21 @@ export default function BookingModal({
     setErrorMsg('');
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
+    setErrorMsg('');
 
     if (!selectedPitch) {
       setErrorMsg('من فضلك أضف ملعباً أولاً.');
+      return;
+    }
+
+    // حماية تانية قبل الإرسال: الموعد اللي ساعته عدّت مايتحجزش حتى لو النافذة مفتوحة من بدري
+    if (isPastSlotMoment(date, hour, new Date())) {
+      setErrorMsg(
+        `الموعد ${formatHour(hour)} يوم ${formatArabicDate(date)} عدّى خلاص، اختار ساعة جاية.`
+      );
+      setNow(new Date());
       return;
     }
 
@@ -111,8 +144,13 @@ export default function BookingModal({
       notes: notes.trim(),
     };
 
-    onCreateBooking(newBooking);
-    onClose();
+    onCreateBooking(newBooking).then((result) => {
+      if (result && result.ok === false) {
+        setErrorMsg(result.message || 'تعذر حفظ الحجز');
+        return;
+      }
+      onClose();
+    });
   };
 
   if (!isOpen) return null;
@@ -184,12 +222,21 @@ export default function BookingModal({
                 onChange={(e) => setHour(Number(e.target.value))}
                 className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm font-semibold text-slate-800 outline-none focus:border-emerald-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
               >
-                {ALL_HOURS.map((h) => (
+                {bookableHours.map((h) => (
                   <option key={h} value={h}>
                     {formatHour(h)}
                   </option>
                 ))}
+                {bookableHours.length === 0 && (
+                  <option value="">مفيش ساعات متبقية النهاردة</option>
+                )}
               </select>
+              {bookableHours.length < ALL_HOURS.length && (
+                <p className="mt-1 flex items-center gap-1 text-[10px] font-bold text-slate-500 dark:text-slate-400">
+                  <Clock className="h-3 w-3 shrink-0" />
+                  <span>المواعيد اللي عدّت اتقفلت ومش متاحة للحجز</span>
+                </p>
+              )}
             </div>
 
             <div>
@@ -255,6 +302,11 @@ export default function BookingModal({
                   )}
                 </div>
               </div>
+            </div>
+          ) : hourIsPast ? (
+            <div className="flex items-center gap-2 rounded-xl border border-slate-300 bg-slate-100 px-3.5 py-2 text-xs font-bold text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
+              <Clock className="h-4 w-4 shrink-0" />
+              <span>الموعد ده عدّى خلاص — مش متاح للحجز</span>
             </div>
           ) : (
             <div className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50/70 px-3.5 py-2 text-xs font-bold text-emerald-700 dark:border-emerald-500/25 dark:bg-emerald-500/10 dark:text-emerald-300">
@@ -393,13 +445,20 @@ export default function BookingModal({
             </button>
             <button
               type="submit"
+              disabled={hourIsPast}
               className={`rounded-xl px-5 py-2.5 text-sm font-bold text-white shadow-sm transition ${
-                conflict.hasConflict
-                  ? 'bg-rose-500 hover:bg-rose-600'
-                  : 'bg-emerald-600 hover:bg-emerald-700'
+                hourIsPast
+                  ? 'cursor-not-allowed bg-slate-400 dark:bg-slate-600'
+                  : conflict.hasConflict
+                    ? 'bg-rose-500 hover:bg-rose-600'
+                    : 'bg-emerald-600 hover:bg-emerald-700'
               }`}
             >
-              {conflict.hasConflict ? 'تعارض! غير الميعاد' : 'تأكيد الحجز'}
+              {hourIsPast
+                ? 'الموعد عدّى'
+                : conflict.hasConflict
+                  ? 'تعارض! غير الميعاد'
+                  : 'تأكيد الحجز'}
             </button>
           </div>
         </form>

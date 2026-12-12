@@ -11,11 +11,13 @@ import AnalyticsTab from './components/AnalyticsTab';
 import BookingModal from './components/BookingModal';
 import BookingDetailsModal from './components/BookingDetailsModal';
 import {
+  ALL_HOURS,
   defaultPricingRules,
   defaultDepositSettings,
   TODAY,
 } from './data/mockData';
 import { calculateSlotPrice } from './utils/bookingEngine';
+import { isPastSlotMoment, nextBookableHour } from '../../lib/slotTime.js';
 import { formatHour, formatEGP } from './utils/formatters';
 import { useAuth } from '../depi/context/AuthContext.jsx';
 import { API } from '../../lib/api.js';
@@ -205,12 +207,21 @@ export default function OwnerApp() {
       return;
     }
 
+    const requestedDate = prefill?.date || TODAY;
+    const requestedHour = prefill?.hour ?? 18;
+    // لو الميعاد اللي جاي من الجدول ساعته عدّت، نفتح على أقرب ساعة لسه جاية
+    const safeHour = isPastSlotMoment(requestedDate, requestedHour)
+      ? nextBookableHour(ALL_HOURS, requestedDate) ?? requestedHour
+      : requestedHour;
+
     setBookingModalState((prev) => ({
       isOpen: true,
-      prefill: prefill || {
-        pitchId: selectedPitchId === 'all' ? pitches[0]?.id : selectedPitchId,
-        date: TODAY,
-        hour: 18,
+      prefill: {
+        pitchId:
+          prefill?.pitchId ||
+          (selectedPitchId === 'all' ? pitches[0]?.id : selectedPitchId),
+        date: requestedDate,
+        hour: safeHour,
       },
       key: prev.key + 1,
     }));
@@ -229,15 +240,19 @@ export default function OwnerApp() {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        showToast(data.message || 'تعذر حفظ الحجز', 'warning');
-        return;
+        const message = data.message || 'تعذر حفظ الحجز';
+        showToast(message, 'warning');
+        return { ok: false, message };
       }
       const mapped = mapBackendBooking(data);
       setBookings((prev) => [mapped, ...prev]);
       loadFromBackend();
       showToast(`تم تسجيل حجز ${mapped.customerName} الساعة ${formatHour(mapped.hour)}`);
+      return { ok: true };
     } catch {
-      showToast('تعذر الاتصال بالخادم لحفظ الحجز', 'warning');
+      const message = 'تعذر الاتصال بالخادم لحفظ الحجز';
+      showToast(message, 'warning');
+      return { ok: false, message };
     }
   };
 
