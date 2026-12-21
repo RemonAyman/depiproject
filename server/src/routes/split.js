@@ -3,6 +3,7 @@ import mongoose from 'mongoose';
 import Resource from '../models/Resource.js';
 import Booking from '../models/Booking.js';
 import { protect } from '../middleware/auth.js';
+import { nowInAppTz } from '../utils/pricing.js';
 
 const router = Router();
 
@@ -103,9 +104,12 @@ function lobbyRow(doc) {
 
 router.get('/lobbies', protect, async (req, res) => {
   const docs = await Resource.find({ collection: 'lobbies' }).sort({ createdAt: 1 });
+  // مباريات عدّت خلاص مش بتتعرض في اللوبيهات المفتوحة
+  const today = nowInAppTz().dateStr;
   let rows = docs
     .map(lobbyRow)
-    .filter((row) => row && row.__demo !== true && !DEMO_LOBBY_IDS.has(String(row.id)));
+    .filter((row) => row && row.__demo !== true && !DEMO_LOBBY_IDS.has(String(row.id)))
+    .filter((row) => !row.date || String(row.date) >= today);
 
   if (req.query.bookingId) {
     rows = rows.filter((row) => String(row.bookingId) === String(req.query.bookingId));
