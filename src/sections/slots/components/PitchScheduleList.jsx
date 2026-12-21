@@ -93,7 +93,8 @@ export default function PitchScheduleList({
                     startHour: slot.startHour,
                     hasReferee: slot.hasReferee,
                     isFilmed: slot.isFilmed,
-                    customBasePrice: slot.price,
+                    // سعر الساعة من السيرفر (سعر الملعب + قواعد التسعير بتاعة صاحب الملعب)
+                    customBasePrice: slot.hourlyPrice ?? slot.price,
                   });
                   const slotPhone = slot.ownerPhone || pitch.ownerPhone || '';
 
