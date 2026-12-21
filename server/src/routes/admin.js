@@ -140,6 +140,28 @@ router.get('/bookings', async (req, res) => {
   );
 });
 
+// تصحيح اسم العميل على حجز (إدارة المنصة بس)
+router.patch('/bookings/:id', async (req, res) => {
+  const playerName = req.body?.playerName !== undefined ? String(req.body.playerName).trim() : undefined;
+  if (playerName === undefined) {
+    return res.status(400).json({ message: 'مفيش بيانات للتعديل' });
+  }
+  if (!playerName) return res.status(400).json({ message: 'اسم العميل مينفعش يكون فاضي' });
+
+  const booking = await Booking.findById(req.params.id);
+  if (!booking) return res.status(404).json({ message: 'الحجز غير موجود' });
+
+  const before = booking.playerName;
+  booking.playerName = playerName;
+  await booking.save();
+  res.json({
+    id: String(booking._id),
+    bookingCode: booking.bookingCode || '',
+    playerNameBefore: before,
+    playerName: booking.playerName,
+  });
+});
+
 // إدارة المنصة تقدر تلغي أي حجز
 router.patch('/bookings/:id/status', async (req, res) => {
   const status = String(req.body?.status || '');
