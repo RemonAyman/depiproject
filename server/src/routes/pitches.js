@@ -39,6 +39,7 @@ const ARABIC_LOOSE = {
 };
 
 function looseRegex(value) {
+  if (value === undefined || value === null || Array.isArray(value)) return null;
   const text = String(value).trim();
   if (!text) return null;
   const escaped = text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
