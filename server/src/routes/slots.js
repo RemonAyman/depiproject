@@ -3,6 +3,7 @@ import Slot from '../models/Slot.js';
 import Pitch from '../models/Pitch.js';
 import { protect, ownerOnly } from '../middleware/auth.js';
 import { getFormatMeta, nowInAppTz } from '../utils/pricing.js';
+import { ensureUpcomingSlots } from '../utils/slotRoller.js';
 
 const router = Router();
 
@@ -57,8 +58,18 @@ export function serializeSlot(slotDoc) {
 }
 
 router.get('/', async (req, res) => {
+  // كل ما حد يفتح «احجز ميعاد» بنتأكد إن الأسبوع الجاي متولّد
+  await ensureUpcomingSlots().catch(() => {});
+
+  const { dateStr: todayStr } = nowInAppTz();
   const q = {};
-  if (req.query.dateStr) q.dateStr = String(req.query.dateStr);
+  if (req.query.dateStr) {
+    // تاريخ عدّى خلاص مفيش مواعيد بتتعرض فيه
+    if (String(req.query.dateStr) < todayStr) return res.json([]);
+    q.dateStr = String(req.query.dateStr);
+  } else {
+    q.dateStr = { $gte: todayStr };
+  }
   if (req.query.pitchId) q.pitch = req.query.pitchId;
   if (req.query.format && req.query.format !== 'all') q.format = req.query.format;
   if (req.query.status && req.query.status !== 'all') q.status = req.query.status;

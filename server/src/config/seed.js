@@ -1,17 +1,8 @@
 import bcrypt from 'bcryptjs';
 import User from '../models/User.js';
 import Pitch from '../models/Pitch.js';
-import Slot from '../models/Slot.js';
 import Booking from '../models/Booking.js';
-import { getFormatMeta, nowInAppTz } from '../utils/pricing.js';
-
-const TIME_TEMPLATES = [
-  { startHour: 10, endHour: 11 },
-  { startHour: 14, endHour: 15 },
-  { startHour: 18, endHour: 19 },
-  { startHour: 20, endHour: 21 },
-  { startHour: 22, endHour: 23 },
-];
+import { ensureUpcomingSlots } from '../utils/slotRoller.js';
 
 async function syncBookingIndexesSafely() {
   try {
@@ -209,66 +200,8 @@ export async function ensureSeedData() {
     }
   }
 
-  // المواعيد: بنولّد 7 أيام قدام لكل ملعب اللي مش موجود، عشان صفحة الحجز تفضل شغالة
-  // (المولّد بيشتغل مع كل تشغيل للسيرفر، وبيضيف الناقص بس — مش بيلمس أي موعد قديم)
-  if (pitches.length > 0) {
-    const todayStr = nowInAppTz().dateStr;
-    const upcomingDates = [];
-    for (let dayIdx = 0; dayIdx < 7; dayIdx++) upcomingDates.push(addDaysToStr(todayStr, dayIdx));
-
-    const existing = await Slot.find({ dateStr: { $in: upcomingDates } })
-      .select('pitch dateStr startHour')
-      .lean();
-    const have = new Set(
-      existing.map((s) => `${String(s.pitch)}|${s.dateStr}|${s.startHour}`)
-    );
-
-    const bulkSlots = [];
-    upcomingDates.forEach((dateStr, dayIdx) => {
-      pitches.forEach((pitch, pitchIdx) => {
-        const formats = pitch.formats?.length ? pitch.formats : [pitch.pitchSize || '5v5'];
-        TIME_TEMPLATES.forEach((tpl, timeIdx) => {
-          if (have.has(`${String(pitch._id)}|${dateStr}|${tpl.startHour}`)) return;
-          const formatId = formats[(dayIdx + timeIdx + pitchIdx) % formats.length];
-          const meta = getFormatMeta(formatId);
-          bulkSlots.push({
-            pitch: pitch._id,
-            owner: pitch.owner || mainOwner._id,
-            ownerPhone: pitch.ownerPhone || defaultOwnerPhone,
-            dateStr,
-            startHour: tpl.startHour,
-            endHour: tpl.endHour,
-            format: meta.id,
-            price: null,
-            status: 'available',
-            totalCapacity: meta.totalPlayers,
-            hasReferee: false,
-            isFilmed: false,
-            joinedPlayers: [],
-            chatMessages: [
-              {
-                id: `m-${dateStr}-${pitchIdx}-${tpl.startHour}-init`,
-                senderName: 'إدارة الملعب',
-                senderHandle: '@mal3ab_admin',
-                text: 'مرحباً! يمكنك التنسيق مع باقي اللاعبين هنا فور تأكيد الحجز.',
-                time: 'الآن',
-              },
-            ],
-          });
-        });
-      });
-    });
-
-    if (bulkSlots.length > 0) {
-      await Slot.insertMany(bulkSlots, { ordered: false }).catch(() => {});
-    }
-  }
-}
-
-// يوم زيادة على تاريخ مكتوب yyyy-mm-dd من غير مشاكل التوقيت
-function addDaysToStr(dateStr, days) {
-  const [y, m, d] = String(dateStr).split('-').map(Number);
-  const dt = new Date(Date.UTC(y, m - 1, d));
-  dt.setUTCDate(dt.getUTCDate() + days);
-  return dt.toISOString().slice(0, 10);
+  // المواعيد: بنولّد أسبوع قدام تلقائيًا (نفس اللي بيحصل وقت فتح صفحة الحجز)
+  await ensureUpcomingSlots().catch((err) => {
+    console.warn('Slot roll note:', err?.message);
+  });
 }
