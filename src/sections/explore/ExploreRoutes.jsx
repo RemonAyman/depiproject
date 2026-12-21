@@ -1,12 +1,40 @@
+import { useEffect, useState } from 'react';
 import { Routes, Route, Navigate, Link, useParams } from 'react-router-dom';
-import { MapPin, Star, Layers, Users, ArrowRight, CalendarCheck } from 'lucide-react';
+import { MapPin, Star, Layers, Users, ArrowRight, CalendarCheck, Loader2 } from 'lucide-react';
 import { SearchPage } from './features/search';
-import { MOCK_PITCHES } from './features/search/data/mockPitches';
 import { TURF_LABELS, SIZE_LABELS } from './features/search/constants/searchOptions';
+import { API } from '../../lib/api.js';
 
 function PitchDetails() {
   const { id } = useParams();
-  const pitch = MOCK_PITCHES.find((item) => item.id === id);
+  const [pitch, setPitch] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    let alive = true;
+    setLoading(true);
+    fetch(`${API}/pitches/${encodeURIComponent(id)}`)
+      .then((res) => (res.ok ? res.json() : Promise.reject(new Error('الملعب ده مش موجود'))))
+      .then((data) => {
+        if (alive) {
+          setPitch(data);
+          setError('');
+        }
+      })
+      .catch((err) => {
+        if (alive) setError(err.message || 'تعذر تحميل بيانات الملعب');
+      })
+      .finally(() => {
+        if (alive) setLoading(false);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [id]);
+
+  const imageUrl = pitch?.imageUrl || '';
+  const formats = pitch?.formats?.length ? pitch.formats : pitch?.pitchSize ? [pitch.pitchSize] : [];
 
   return (
     <div
@@ -14,57 +42,78 @@ function PitchDetails() {
       className="min-h-[calc(100vh-64px)] bg-[#07110b] text-[#f1f7f3] flex items-center justify-center p-6"
     >
       <div className="max-w-lg w-full bg-[#0e1e15] rounded-2xl border border-[#1f3d2b] p-6 shadow-[var(--shadow-lg)] space-y-5">
-        {pitch?.imageUrl ? (
-          <div className="relative h-52 rounded-2xl overflow-hidden border border-[#1f3d2b] bg-[#142a1d]">
-            <img src={pitch.imageUrl} alt={pitch.name} className="w-full h-full object-cover" />
-            <div className="absolute top-3 start-3 inline-flex items-center gap-1 px-2.5 py-1 rounded-[10px] bg-[#07110b]/85 border border-[#1f3d2b] text-[#f1f7f3] text-xs font-bold">
-              <Star className="w-3.5 h-3.5 text-[#f4b63f] fill-[#f4b63f]" />
-              <span>{Number(pitch.rating ?? 0).toFixed(1)}</span>
-            </div>
-            <div className="absolute top-3 end-3 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[10px] bg-[#142a1d]/95 border border-[#22422f] text-[#8fe0b0] text-xs font-bold">
-              <Users className="w-3.5 h-3.5 text-[#2fb867]" />
-              <span>{SIZE_LABELS[pitch.pitchSize]}</span>
-            </div>
+        {loading ? (
+          <p className="flex items-center justify-center gap-2 text-sm text-[#93b09e] py-10">
+            <Loader2 className="w-4 h-4 animate-spin" />
+            <span>جاري تحميل بيانات الملعب…</span>
+          </p>
+        ) : error ? (
+          <div className="space-y-3 text-center py-6">
+            <h1 className="text-xl font-extrabold text-[#f1f7f3]">{error}</h1>
+            <p className="text-sm text-[#93b09e]">جرّب ترجع للخريطة وتختار ملعب تاني.</p>
           </div>
-        ) : null}
-
-        <div className="space-y-2">
-          <h1 className="text-xl font-extrabold text-[#f1f7f3]">
-            {pitch?.name ?? `تفاصيل الملعب (${id})`}
-          </h1>
-
-          {pitch ? (
-            <div className="space-y-3 text-sm text-[#93b09e]">
-              <p className="flex items-center gap-1.5">
-                <MapPin className="w-4 h-4 text-[#2fb867] shrink-0" />
-                <span>
-                  المنطقة: {pitch.district} — {pitch.address}
-                </span>
-              </p>
-
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-[10px] bg-[#142a1d] text-[#8fe0b0] border border-[#22422f] text-xs font-semibold">
-                  <Layers className="w-3.5 h-3.5 text-[#2fb867]" />
-                  <span>{TURF_LABELS[pitch.turfType]}</span>
-                </span>
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-[10px] bg-[#142a1d] text-[#8fe0b0] border border-[#22422f] text-xs font-semibold">
+        ) : (
+          <>
+            {imageUrl ? (
+              <div className="relative h-52 rounded-2xl overflow-hidden border border-[#1f3d2b] bg-[#142a1d]">
+                <img src={imageUrl} alt={pitch.name} className="w-full h-full object-cover" />
+                <div className="absolute top-3 start-3 inline-flex items-center gap-1 px-2.5 py-1 rounded-[10px] bg-[#07110b]/85 border border-[#1f3d2b] text-[#f1f7f3] text-xs font-bold">
+                  <Star className="w-3.5 h-3.5 text-[#f4b63f] fill-[#f4b63f]" />
+                  <span>{Number(pitch?.rating ?? 0).toFixed(1)}</span>
+                </div>
+                <div className="absolute top-3 end-3 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[10px] bg-[#142a1d]/95 border border-[#22422f] text-[#8fe0b0] text-xs font-bold">
                   <Users className="w-3.5 h-3.5 text-[#2fb867]" />
-                  <span>{SIZE_LABELS[pitch.pitchSize]}</span>
-                </span>
+                  <span>{SIZE_LABELS[pitch?.pitchSize] ?? pitch?.pitchSize ?? 'متنوع'}</span>
+                </div>
               </div>
+            ) : null}
 
-              <div className="pt-3 border-t border-[#1f3d2b] flex items-center justify-between">
-                <span className="text-sm text-[#93b09e]">سعر الساعة</span>
-                <p className="text-lg font-extrabold text-[#2fb867]">
-                  {pitch.pricePerHour} ج.م{' '}
-                  <span className="text-xs font-normal text-[#93b09e]">/ ساعة</span>
+            <div className="space-y-2">
+              <h1 className="text-xl font-extrabold text-[#f1f7f3]">{pitch?.name}</h1>
+
+              <div className="space-y-3 text-sm text-[#93b09e]">
+                <p className="flex items-center gap-1.5">
+                  <MapPin className="w-4 h-4 text-[#2fb867] shrink-0" />
+                  <span>
+                    {[pitch?.governorate, pitch?.district, pitch?.address].filter(Boolean).join(' — ')}
+                  </span>
                 </p>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  {pitch?.turfType ? (
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-[10px] bg-[#142a1d] text-[#8fe0b0] border border-[#22422f] text-xs font-semibold">
+                      <Layers className="w-3.5 h-3.5 text-[#2fb867]" />
+                      <span>{TURF_LABELS[pitch.turfType] ?? pitch.turfType}</span>
+                    </span>
+                  ) : null}
+                  {formats.map((fmt) => (
+                    <span
+                      key={fmt}
+                      className="inline-flex items-center gap-1.5 px-3 py-1 rounded-[10px] bg-[#142a1d] text-[#8fe0b0] border border-[#22422f] text-xs font-semibold"
+                    >
+                      <Users className="w-3.5 h-3.5 text-[#2fb867]" />
+                      <span>{SIZE_LABELS[fmt] ?? fmt}</span>
+                    </span>
+                  ))}
+                </div>
+
+                {pitch?.ownerPhone ? (
+                  <p className="text-sm">
+                    رقم صاحب الملعب: <span dir="ltr">{pitch.ownerPhone}</span>
+                  </p>
+                ) : null}
+
+                <div className="pt-3 border-t border-[#1f3d2b] flex items-center justify-between">
+                  <span className="text-sm text-[#93b09e]">سعر الساعة</span>
+                  <p className="text-lg font-extrabold text-[#2fb867]">
+                    {pitch?.pricePerHour ?? 0} ج.م{' '}
+                    <span className="text-xs font-normal text-[#93b09e]">/ ساعة</span>
+                  </p>
+                </div>
               </div>
             </div>
-          ) : (
-            <p className="text-sm text-[#93b09e]">صفحة تفاصيل وحجز الملعب.</p>
-          )}
-        </div>
+          </>
+        )}
 
         <Link
           to="/slots"

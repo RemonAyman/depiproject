@@ -3,7 +3,7 @@ import User from '../models/User.js';
 import Pitch from '../models/Pitch.js';
 import Slot from '../models/Slot.js';
 import Booking from '../models/Booking.js';
-import { getFormatMeta, toLocalDateStr } from '../utils/pricing.js';
+import { getFormatMeta, nowInAppTz } from '../utils/pricing.js';
 
 const TIME_TEMPLATES = [
   { startHour: 10, endHour: 11 },
@@ -209,19 +209,26 @@ export async function ensureSeedData() {
     }
   }
 
-  // Seed 7 days of slots if Slots collection is empty
-  const slotCount = await Slot.countDocuments();
-  if (slotCount === 0 && pitches.length > 0) {
-    const bulkSlots = [];
-    const baseDate = new Date();
-    for (let dayIdx = 0; dayIdx < 7; dayIdx++) {
-      const d = new Date(baseDate);
-      d.setDate(baseDate.getDate() + dayIdx);
-      const dateStr = toLocalDateStr(d);
+  // المواعيد: بنولّد 7 أيام قدام لكل ملعب اللي مش موجود، عشان صفحة الحجز تفضل شغالة
+  // (المولّد بيشتغل مع كل تشغيل للسيرفر، وبيضيف الناقص بس — مش بيلمس أي موعد قديم)
+  if (pitches.length > 0) {
+    const todayStr = nowInAppTz().dateStr;
+    const upcomingDates = [];
+    for (let dayIdx = 0; dayIdx < 7; dayIdx++) upcomingDates.push(addDaysToStr(todayStr, dayIdx));
 
+    const existing = await Slot.find({ dateStr: { $in: upcomingDates } })
+      .select('pitch dateStr startHour')
+      .lean();
+    const have = new Set(
+      existing.map((s) => `${String(s.pitch)}|${s.dateStr}|${s.startHour}`)
+    );
+
+    const bulkSlots = [];
+    upcomingDates.forEach((dateStr, dayIdx) => {
       pitches.forEach((pitch, pitchIdx) => {
         const formats = pitch.formats?.length ? pitch.formats : [pitch.pitchSize || '5v5'];
         TIME_TEMPLATES.forEach((tpl, timeIdx) => {
+          if (have.has(`${String(pitch._id)}|${dateStr}|${tpl.startHour}`)) return;
           const formatId = formats[(dayIdx + timeIdx + pitchIdx) % formats.length];
           const meta = getFormatMeta(formatId);
           bulkSlots.push({
@@ -250,10 +257,18 @@ export async function ensureSeedData() {
           });
         });
       });
-    }
+    });
 
     if (bulkSlots.length > 0) {
       await Slot.insertMany(bulkSlots, { ordered: false }).catch(() => {});
     }
   }
+}
+
+// يوم زيادة على تاريخ مكتوب yyyy-mm-dd من غير مشاكل التوقيت
+function addDaysToStr(dateStr, days) {
+  const [y, m, d] = String(dateStr).split('-').map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  dt.setUTCDate(dt.getUTCDate() + days);
+  return dt.toISOString().slice(0, 10);
 }

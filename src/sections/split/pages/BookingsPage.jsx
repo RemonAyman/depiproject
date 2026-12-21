@@ -7,13 +7,21 @@ import { formatEGP } from '../utils'
 export default function BookingsPage({ user }) {
   const [bookings, setBookings] = useState([])
   const [loading, setLoading] = useState(true)
-  const [error, setError] = useState(false)
+  const [error, setError] = useState('')
 
   // بيشتغل مرة واحدة لما الصفحة تفتح
   useEffect(() => {
     get('/bookings')
       .then((data) => setBookings(data))
-      .catch(() => setError(true))
+      .catch((err) =>
+        setError(
+          err?.status === 401
+            ? 'جلسة الدخول انتهت، سجّل دخول تاني'
+            : err?.status === 0
+              ? 'تعذر الاتصال بالخادم، اتأكد من الإنترنت وجرّب تاني'
+              : 'تعذر تحميل حجوزاتك، جرّب تحديث الصفحة'
+        )
+      )
       .finally(() => setLoading(false))
   }, [])
 
@@ -22,7 +30,7 @@ export default function BookingsPage({ user }) {
   const myBookings = bookings.filter((b) => b.mine || b.organizerId === user.id)
 
   if (loading) return <p className="card center">جاري التحميل...</p>
-  if (error) return <p className="card center">⚠️ اتأكد إن السيرفر شغال (npm run dev)</p>
+  if (error) return <p className="card center">⚠️ {error}</p>
 
   return (
     <section>

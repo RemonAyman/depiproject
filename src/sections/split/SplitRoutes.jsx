@@ -5,6 +5,7 @@ import SplitBillPage from './pages/SplitBillPage';
 import PaymentPage from './pages/PaymentPage';
 import LobbiesPage from './pages/LobbiesPage';
 import { useAuth } from '../depi/context/AuthContext.jsx';
+import ProtectedRoute from '../depi/shared/components/ProtectedRoute.jsx';
 import CreateLobbyPage from './pages/CreateLobbyPage';
 
 export default function SplitRoutes() {
@@ -23,11 +24,40 @@ export default function SplitRoutes() {
       <SplitNavbar user={user} />
       <main className="container">
         <Routes>
-          <Route index element={<BookingsPage user={user} />} />
-          <Route path="bill/:bookingId" element={<SplitBillPage user={user} />} />
+          <Route
+            index
+            element={
+              <ProtectedRoute>
+                <BookingsPage user={user} />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="bill/:bookingId"
+            element={
+              <ProtectedRoute>
+                <SplitBillPage user={user} />
+              </ProtectedRoute>
+            }
+          />
+          {/* رابط الدفع بيتفتح لأي حد معاه اللينك من غير تسجيل دخول */}
           <Route path="pay/:token" element={<PaymentPage />} />
-          <Route path="lobbies" element={<LobbiesPage user={user} />} />
-          <Route path="lobbies/new/:bookingId" element={<CreateLobbyPage user={user} />} />
+          <Route
+            path="lobbies"
+            element={
+              <ProtectedRoute>
+                <LobbiesPage user={user} />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="lobbies/new/:bookingId"
+            element={
+              <ProtectedRoute>
+                <CreateLobbyPage user={user} />
+              </ProtectedRoute>
+            }
+          />
           <Route path="*" element={<p className="card center">الصفحة دي مش موجودة</p>} />
         </Routes>
       </main>

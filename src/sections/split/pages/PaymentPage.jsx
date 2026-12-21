@@ -1,7 +1,7 @@
 // صفحة الدفع التجريبية — بتغيّر الحالة لـ "دفع" بس، مفيش فلوس حقيقية
 import { useState, useEffect } from 'react'
 import { useParams } from 'react-router-dom'
-import { get, patch } from '../api'
+import { api } from '../api'
 import { formatEGP } from '../utils'
 
 const METHODS = [
@@ -21,9 +21,9 @@ export default function PaymentPage() {
   const [justPaid, setJustPaid] = useState(false) // دفع دلوقتي؟ ولا الرابط قديم؟
 
   useEffect(() => {
-    get('/payments/' + token)
+    api.get('/split/pay/' + token)
       .then((data) => setPayment(data))
-      .catch((err) => setError(err.status === 404 ? 'الرابط ده مش صالح' : 'اتأكد إن السيرفر شغال'))
+      .catch((err) => setError(err.status === 404 ? 'الرابط ده مش صالح' : (err.message || 'تعذر فتح رابط الدفع')))
       .finally(() => setLoading(false))
   }, [token])
 
@@ -31,7 +31,7 @@ export default function PaymentPage() {
     setPaying(true)
     try {
       // نتأكد من السيرفر إن الرابط لسه ما اتستخدمش (ممكن يكون مفتوح في تابين)
-      const fresh = await get('/payments/' + token)
+      const fresh = await api.get('/split/pay/' + token)
       if (fresh.status === 'paid') {
         setPayment(fresh)
         return
@@ -40,11 +40,7 @@ export default function PaymentPage() {
       // نستنى ثانية وشوية عشان يبان إن فيه دفع بيحصل
       await new Promise((resolve) => setTimeout(resolve, 1200))
 
-      const updated = await patch('/payments/' + token, {
-        status: 'paid',
-        method: method,
-        paidAt: new Date().toISOString(),
-      })
+      const updated = await api.post('/split/pay/' + token + '/pay', { method })
       setJustPaid(true)
       setPayment(updated)
     } catch {

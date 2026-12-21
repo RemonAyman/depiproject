@@ -20,6 +20,7 @@ function FilterFormContent({
   priceError,
   dateError,
   hasActiveFilters,
+  onGovernorateChange,
   onDistrictChange,
   onMinPriceChange,
   onMaxPriceChange,
@@ -27,7 +28,10 @@ function FilterFormContent({
   onPitchSizeChange,
   onDateChange,
   onReset,
+  governorates = [],
+  districts = [],
 }) {
+  const districtOptions = districts.length ? districts : DISTRICTS;
   const districtId = `${idPrefix}filter-district`;
   const minPriceId = `${idPrefix}filter-min-price`;
   const maxPriceId = `${idPrefix}filter-max-price`;
@@ -53,6 +57,38 @@ function FilterFormContent({
         </button>
       </div>
 
+      {/* Governorate */}
+      {governorates.length > 0 ? (
+        <div>
+          <label
+            htmlFor={`${idPrefix}filter-governorate`}
+            className="flex items-center gap-1.5 text-sm font-semibold text-[#f1f7f3] mb-2"
+          >
+            <MapPin className="w-4 h-4 text-[#2fb867]" />
+            <span>المحافظة</span>
+          </label>
+          <select
+            id={`${idPrefix}filter-governorate`}
+            value={filters?.governorate ?? ''}
+            onChange={(e) => onGovernorateChange(e.target.value)}
+            className="w-full px-3 py-2.5 bg-[#13271c] border border-[#22422f] rounded-[10px] text-sm text-[#f1f7f3] focus:outline-none focus:border-[#2fb867] focus:ring-2 focus:ring-[#2fb867]/25 transition"
+          >
+            <option value="" className="bg-[#0e1e15] text-[#f1f7f3]">
+              كل المحافظات
+            </option>
+            {governorates.map((item) => (
+              <option
+                key={item}
+                value={item}
+                className="bg-[#0e1e15] text-[#f1f7f3]"
+              >
+                {item}
+              </option>
+            ))}
+          </select>
+        </div>
+      ) : null}
+
       {/* District */}
       <div>
         <label
@@ -71,7 +107,7 @@ function FilterFormContent({
           <option value="" className="bg-[#0e1e15] text-[#f1f7f3]">
             كل المناطق
           </option>
-          {DISTRICTS.map((item) => (
+          {districtOptions.map((item) => (
             <option
               key={item}
               value={item}
@@ -257,6 +293,7 @@ export function FilterSidebar({
   hasActiveFilters,
   isMobileOpen,
   onCloseMobile,
+  onGovernorateChange,
   onDistrictChange,
   onMinPriceChange,
   onMaxPriceChange,
@@ -264,6 +301,8 @@ export function FilterSidebar({
   onPitchSizeChange,
   onDateChange,
   onReset,
+  governorates = [],
+  districts = [],
 }) {
   useEffect(() => {
     if (!isMobileOpen) return undefined;
@@ -293,6 +332,9 @@ export function FilterSidebar({
             priceError={priceError}
             dateError={dateError}
             hasActiveFilters={hasActiveFilters}
+            governorates={governorates}
+            districts={districts}
+            onGovernorateChange={onGovernorateChange}
             onDistrictChange={onDistrictChange}
             onMinPriceChange={onMinPriceChange}
             onMaxPriceChange={onMaxPriceChange}
@@ -339,7 +381,10 @@ export function FilterSidebar({
                 priceError={priceError}
                 dateError={dateError}
                 hasActiveFilters={hasActiveFilters}
-                onDistrictChange={onDistrictChange}
+                governorates={governorates}
+            districts={districts}
+            onGovernorateChange={onGovernorateChange}
+            onDistrictChange={onDistrictChange}
                 onMinPriceChange={onMinPriceChange}
                 onMaxPriceChange={onMaxPriceChange}
                 onTurfTypeChange={onTurfTypeChange}

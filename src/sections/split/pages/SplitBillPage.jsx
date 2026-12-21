@@ -40,7 +40,13 @@ export default function SplitBillPage({ user }) {
         setPayments(p)
       }
     } catch (err) {
-      setError(err.status === 404 ? 'الحجز ده مش موجود' : 'اتأكد إن السيرفر شغال')
+      setError(
+        err?.status === 404
+          ? 'الحجز ده مش موجود'
+          : err?.status === 401
+            ? 'جلسة الدخول انتهت، سجّل دخول تاني'
+            : err?.message || 'تعذر تحميل بيانات الحجز، جرّب تحديث الصفحة'
+      )
     } finally {
       setLoading(false)
     }

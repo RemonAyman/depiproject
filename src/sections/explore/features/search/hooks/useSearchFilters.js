@@ -48,6 +48,7 @@ export function useSearchFilters() {
   const [searchParams, setSearchParams] = useSearchParams();
 
   const urlQuery = searchParams.get('q') || '';
+  const governorate = searchParams.get('governorate') || '';
   const district = searchParams.get('district') || '';
   const urlMinPrice = searchParams.get('minPrice') || '';
   const urlMaxPrice = searchParams.get('maxPrice') || '';
@@ -150,6 +151,11 @@ export function useSearchFilters() {
     updateParams({ q: debouncedQuery }, { resetPage: true, replace: true });
   }, [debouncedQuery, searchInput, urlQuery, updateParams]);
 
+  const setGovernorate = useCallback(
+    (value) => updateParams({ governorate: value, district: '' }),
+    [updateParams]
+  );
+
   const setDistrict = useCallback(
     (value) => updateParams({ district: value }),
     [updateParams]
@@ -239,6 +245,7 @@ export function useSearchFilters() {
 
     return {
       q: urlQuery,
+      governorate,
       district,
       minPrice: validMin,
       maxPrice: validMax,
@@ -250,6 +257,7 @@ export function useSearchFilters() {
     };
   }, [
     urlQuery,
+    governorate,
     district,
     priceError,
     minPriceInput,
@@ -264,16 +272,18 @@ export function useSearchFilters() {
 
   const activeFiltersCount = useMemo(() => {
     let count = 0;
+    if (governorate) count += 1;
     if (district) count += 1;
     if (minPriceInput || maxPriceInput) count += 1;
     if (turfType) count += 1;
     if (pitchSize) count += 1;
     if (dateInput) count += 1;
     return count;
-  }, [district, minPriceInput, maxPriceInput, turfType, pitchSize, dateInput]);
+  }, [governorate, district, minPriceInput, maxPriceInput, turfType, pitchSize, dateInput]);
 
   const hasActiveFilters = Boolean(
     searchInput ||
+      governorate ||
       district ||
       minPriceInput ||
       maxPriceInput ||
@@ -287,6 +297,7 @@ export function useSearchFilters() {
     filters: {
       searchInput,
       q: urlQuery,
+      governorate,
       district,
       minPrice: minPriceInput,
       maxPrice: maxPriceInput,
@@ -304,6 +315,7 @@ export function useSearchFilters() {
     activeFiltersCount,
     hasActiveFilters,
     setSearchInput,
+    setGovernorate,
     setDistrict,
     setMinPrice,
     setMaxPrice,

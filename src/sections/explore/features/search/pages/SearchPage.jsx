@@ -1,7 +1,9 @@
 import { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { Loader2 } from 'lucide-react';
 import { useSearchFilters } from '../hooks/useSearchFilters';
 import { usePitchesQuery } from '../hooks/usePitchesQuery';
+import { fetchPitchFilters } from '../api/pitchesApi';
 import { SearchBar } from '../components/SearchBar';
 import { FilterSidebar } from '../components/FilterSidebar';
 import { PitchCard } from '../components/PitchCard';
@@ -23,6 +25,7 @@ export function SearchPage() {
     activeFiltersCount,
     hasActiveFilters,
     setSearchInput,
+    setGovernorate,
     setDistrict,
     setMinPrice,
     setMaxPrice,
@@ -39,6 +42,13 @@ export function SearchPage() {
     apiFilters,
     filters.view
   );
+
+  // خيارات الفلاتر (محافظات/مناطق) من الملاعب الحقيقية
+  const { data: filterOptions } = useQuery({
+    queryKey: ['pitch-filters'],
+    queryFn: ({ signal }) => fetchPitchFilters({ signal }),
+    staleTime: 5 * 60 * 1000,
+  });
 
   const pitches = data?.items ?? [];
   const total = data?.total ?? 0;
@@ -97,6 +107,9 @@ export function SearchPage() {
             hasActiveFilters={hasActiveFilters}
             isMobileOpen={isMobileFiltersOpen}
             onCloseMobile={() => setIsMobileFiltersOpen(false)}
+            governorates={filterOptions?.governorates ?? []}
+            districts={filterOptions?.districts ?? []}
+            onGovernorateChange={setGovernorate}
             onDistrictChange={setDistrict}
             onMinPriceChange={setMinPrice}
             onMaxPriceChange={setMaxPrice}

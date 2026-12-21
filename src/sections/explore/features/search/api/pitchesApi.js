@@ -53,6 +53,18 @@ function normalizeResponse(data, params) {
   };
 }
 
+// خيارات الفلاتر بتيجي من الداتا الحقيقية على السيرفر
+export async function fetchPitchFilters({ signal } = {}) {
+  const response = await apiClient.get('/pitches/filters', { signal });
+  const data = response?.data || {};
+  return {
+    governorates: Array.isArray(data.governorates) ? data.governorates : [],
+    districts: Array.isArray(data.districts) ? data.districts : [],
+    minPrice: data.minPrice ?? null,
+    maxPrice: data.maxPrice ?? null,
+  };
+}
+
 export async function fetchPitches(params = {}, { signal } = {}) {
   const useMockOnly =
     typeof import.meta !== 'undefined' && import.meta.env?.VITE_USE_MOCK === 'true';
@@ -78,10 +90,7 @@ export async function fetchPitches(params = {}, { signal } = {}) {
       (Array.isArray(data) || Array.isArray(data?.items));
 
     if (!isValidJsonPayload) {
-      if (disableMockFallback) {
-        throw new Error('استجابة غير صالحة من الخادم');
-      }
-      return filterAndSortMockPitches(params);
+      throw new Error('استجابة غير صالحة من الخادم');
     }
 
     return normalizeResponse(data, params);
@@ -90,11 +99,7 @@ export async function fetchPitches(params = {}, { signal } = {}) {
       throw error;
     }
 
-    const status = error?.response?.status;
-    if (disableMockFallback || (status && status >= 500)) {
-      throw error;
-    }
-
-    return filterAndSortMockPitches(params);
+    // مفيش داتا وهمية في الإنتاج: لو الخادم فشل بنقول للمستخدم، مش بنعرض ملاعب مش حقيقية
+    throw error;
   }
 }

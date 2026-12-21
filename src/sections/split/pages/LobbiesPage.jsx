@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { get, patch } from '../api'
+import { api } from '../api'
 import { formatEGP, missingPlayers, joinError } from '../utils'
 import Message from '../components/Message'
 
@@ -12,7 +12,7 @@ export default function LobbiesPage({ user }) {
 
   async function loadLobbies() {
     try {
-      const data = await get('/lobbies')
+      const data = await api.get('/split/lobbies')
       setLobbies(data)
       setError(false)
     } catch {
@@ -33,16 +33,16 @@ export default function LobbiesPage({ user }) {
     setJoiningId(lobbyId)
     try {
       // نجيب آخر نسخة من السيرفر: لو اتملى في نفس اللحظة نعرف
-      const fresh = await get('/lobbies/' + lobbyId)
+      const fresh = await api.get('/split/lobbies/' + lobbyId)
       const problem = joinError(fresh, user.id)
       if (problem) {
         setMessage({ type: 'error', text: problem })
       } else {
-        await patch('/lobbies/' + lobbyId, { players: [...fresh.players, user.id] })
+        await api.post('/split/lobbies/' + lobbyId + '/join', {})
         setMessage({ type: 'success', text: 'انضميت لماتش ' + fresh.pitchName + ' ⚽ ادفع ' + formatEGP(fresh.pricePerPlayer) })
       }
-    } catch {
-      setMessage({ type: 'error', text: 'حصلت مشكلة' })
+    } catch (err) {
+      setMessage({ type: 'error', text: err?.message || 'حصلت مشكلة' })
     } finally {
       setJoiningId(null)
       loadLobbies()
@@ -53,7 +53,7 @@ export default function LobbiesPage({ user }) {
   const openLobbies = lobbies.filter((l) => missingPlayers(l) > 0)
 
   if (loading) return <p className="card center">جاري التحميل...</p>
-  if (error) return <p className="card center">⚠️ اتأكد إن السيرفر شغال</p>
+  if (error) return <p className="card center">⚠️ تعذر تحميل اللوبيهات، جرّب تحديث الصفحة</p>
 
   return (
     <section>

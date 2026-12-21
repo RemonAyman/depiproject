@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { useParams, useNavigate, Link } from 'react-router-dom'
-import { get, post } from '../api'
+import { get, post, api } from '../api'
 import { formatEGP, pricePerPlayer, makeToken } from '../utils'
 
 export default function CreateLobbyPage({ user }) {
@@ -20,7 +20,7 @@ export default function CreateLobbyPage({ user }) {
     async function load() {
       try {
         setBooking(await get('/bookings/' + bookingId))
-        const lobbies = await get('/lobbies?bookingId=' + bookingId)
+        const lobbies = await api.get('/split/lobbies?bookingId=' + bookingId)
         setExisting(lobbies[0] || null)
       } catch {
         setError('الحجز ده مش موجود')

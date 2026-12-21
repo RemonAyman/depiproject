@@ -26,23 +26,104 @@ function serializePitch(p) {
   };
 }
 
+// بحث عربي متسامح: أ/ا/إ، ة/ه، ى/ي — عشان «مدينه نصر» تلاقي «مدينة نصر»
+const ARABIC_LOOSE = {
+  'ا': '[اأإآ]',
+  'أ': '[اأإآ]',
+  'إ': '[اأإآ]',
+  'آ': '[اأإآ]',
+  'ه': '[هة]',
+  'ة': '[هة]',
+  'ى': '[ىي]',
+  'ي': '[ىي]',
+};
+
+function looseRegex(value) {
+  const text = String(value).trim();
+  if (!text) return null;
+  const escaped = text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const pattern = escaped.replace(/[اأإآهةىي]/g, (ch) => ARABIC_LOOSE[ch]);
+  return new RegExp(pattern, 'i');
+}
+
+const SORT_OPTIONS = {
+  price_asc: { pricePerHour: 1, createdAt: -1 },
+  price_desc: { pricePerHour: -1, createdAt: -1 },
+  rating_desc: { rating: -1, createdAt: -1 },
+  name_asc: { name: 1 },
+};
+
+// خيارات الفلاتر بتيجي من الداتا الحقيقية مش من ليستة ثابتة
+router.get('/filters', async (req, res) => {
+  const rows = await Pitch.find({}).select('governorate district pricePerHour').lean();
+  const governorates = [...new Set(rows.map((r) => r.governorate).filter(Boolean))].sort();
+  const districts = [...new Set(rows.map((r) => r.district).filter(Boolean))].sort();
+  const prices = rows.map((r) => Number(r.pricePerHour) || 0).filter((n) => n > 0);
+  res.json({
+    governorates,
+    districts,
+    minPrice: prices.length ? Math.min(...prices) : null,
+    maxPrice: prices.length ? Math.max(...prices) : null,
+  });
+});
+
 router.get('/', async (req, res) => {
   const q = {};
+  const and = [];
+
   if (req.query.governorate && req.query.governorate !== 'all' && req.query.governorate !== 'الكل') {
     q.governorate = req.query.governorate;
   }
-  if (req.query.district) q.district = new RegExp(String(req.query.district), 'i');
-  if (req.query.pitchSize) q.pitchSize = req.query.pitchSize;
+
+  const districtRe = looseRegex(req.query.district);
+  if (districtRe) q.district = districtRe;
+
+  if (req.query.pitchSize) {
+    // بعض الملاعب مسجلة بـ pitchSize وبعضها بـ formats
+    and.push({ $or: [{ pitchSize: req.query.pitchSize }, { formats: req.query.pitchSize }] });
+  }
   if (req.query.turfType) q.turfType = req.query.turfType;
-  if (req.query.maxPrice) q.pricePerHour = { $lte: Number(req.query.maxPrice) };
+
+  const minPrice = Number(req.query.minPrice);
+  const maxPrice = Number(req.query.maxPrice);
+  if (Number.isFinite(minPrice) || Number.isFinite(maxPrice)) {
+    q.pricePerHour = {};
+    if (Number.isFinite(minPrice)) q.pricePerHour.$gte = minPrice;
+    if (Number.isFinite(maxPrice)) q.pricePerHour.$lte = maxPrice;
+  }
+
+  const searchRe = looseRegex(req.query.q);
+  if (searchRe) {
+    and.push({
+      $or: [
+        { name: searchRe },
+        { district: searchRe },
+        { address: searchRe },
+        { governorate: searchRe },
+      ],
+    });
+  }
+
+  // الفلترة بالتاريخ: الملاعب اللي عندها مواعيد فاضية في اليوم ده
+  if (req.query.date) {
+    const pitchIds = await Slot.distinct('pitch', {
+      dateStr: String(req.query.date),
+      status: { $ne: 'booked' },
+    });
+    and.push({ _id: { $in: pitchIds } });
+  }
+
+  if (and.length) q.$and = and;
   if (req.query.ownerId) q.owner = req.query.ownerId;
 
   const page = Math.max(1, Number(req.query.page) || 1);
   const pageSize = Math.min(100, Number(req.query.pageSize) || 100);
+  const sort = SORT_OPTIONS[req.query.sort] || { createdAt: -1 };
+
   const [items, total] = await Promise.all([
     Pitch.find(q)
       .populate('owner', 'name phone')
-      .sort({ createdAt: -1 })
+      .sort(sort)
       .skip((page - 1) * pageSize)
       .limit(pageSize),
     Pitch.countDocuments(q),
