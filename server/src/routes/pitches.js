@@ -66,12 +66,10 @@ function withRealPrices(pitch, rules) {
 
 async function attachRealPrices(rows) {
   const list = rows.map((row) => (typeof row.toObject === 'function' ? row.toObject() : row));
-  const rulesByOwner = await loadPricingRulesByOwner(list.map((row) => row.owner));
+  const ownerIdOf = (row) => String(row.owner?._id || row.owner || '');
+  const rulesByOwner = await loadPricingRulesByOwner(list.map(ownerIdOf));
   return list.map((row) =>
-    withRealPrices(
-      row,
-      rulesByOwner.get(String(row.owner?._id || row.owner || ''))
-    )
+    withRealPrices(row, rulesByOwner.get(ownerIdOf(row)))
   );
 }
 
