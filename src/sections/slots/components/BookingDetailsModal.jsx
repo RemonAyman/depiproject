@@ -99,13 +99,29 @@ export default function BookingDetailsModal({
   // انضمام لتقسيمة مفتوحة: الحكم والتصوير بيتقفلوا على اختيارات صاحب الحجز
   const extrasLocked = bookingType === 'join_spot' && slot.status === 'needs_players';
   const remainingPlayers = Math.max(0, slot.totalCapacity - (slot.joinedPlayers?.length || 0));
+  // السعر جاي من السيرفر (سعر الملعب بعد قواعد التسعير الديناميكي بتاعة صاحب الملعب)
   const pricing = calculateBookingPrice({
     format: slot.format,
     startHour: slot.startHour,
     hasReferee,
     isFilmed,
-    customBasePrice: slot.price,
+    customBasePrice: slot.hourlyPrice ?? slot.price,
   });
+
+  // لينك خرائط حقيقي: mapUrl، أو الإحداثيات، أو اسم الملعب وعنوانه
+  const mapsUrl = (() => {
+    const direct = String(pitch.mapUrl || '').trim();
+    if (/^https?:\/\//i.test(direct)) return direct;
+    const lat = Number(pitch.coordinates?.lat);
+    const lng = Number(pitch.coordinates?.lng);
+    if (Number.isFinite(lat) && Number.isFinite(lng) && (lat || lng)) {
+      return `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`;
+    }
+    const query = [pitch.name, pitch.address, pitch.governorate].filter(Boolean).join(' ');
+    return query ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}` : '';
+  })();
+
+  const proofMissing = paymentMethod === 'transfer' && !isBooked && !proof;
 
   const handleCopyPhone = () => {
     if (!ownerPhone) return;
@@ -179,15 +195,17 @@ export default function BookingDetailsModal({
                   <i className="bi bi-geo-alt-fill text-danger ms-2" />
                   لوكيشن الملعب
                 </div>
-                <a
-                  href={pitch.mapUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="btn btn-sm btn-outline-success"
-                >
-                  <i className="bi bi-map ms-1" />
-                  فتح على Google Maps
-                </a>
+                {mapsUrl ? (
+                  <a
+                    href={mapsUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="btn btn-sm btn-outline-success"
+                  >
+                    <i className="bi bi-map ms-1" />
+                    فتح على Google Maps
+                  </a>
+                ) : null}
               </div>
               <div className="text-white-50 small">
                 {pitch.governorate} — {pitch.address}
@@ -464,7 +482,7 @@ export default function BookingDetailsModal({
                   {paymentMethod === 'transfer' && !isBooked && (
                     <div className="mt-2">
                       <Form.Label htmlFor="slot-transfer-proof" className="small text-white-50 mb-1">
-                        إيصال التحويل (اختياري):
+                        إيصال التحويل (مطلوب):
                       </Form.Label>
                       <Form.Control
                         id="slot-transfer-proof"
@@ -531,13 +549,21 @@ export default function BookingDetailsModal({
                   </Alert>
                 )}
 
+                {proofMissing && (
+                  <Alert variant="warning" className="py-2 px-3 small mb-1">
+                    <i className="bi bi-receipt ms-1" />
+                    ارفع صورة إيصال التحويل الأول، أو اختار «كاش في الملعب».
+                  </Alert>
+                )}
+
                 <Button
                   variant={isBooked ? 'secondary' : 'success'}
                   size="lg"
                   className="fw-bold w-100"
-                  disabled={isSubmitting || isBooked}
+                  disabled={isSubmitting || isBooked || proofMissing}
                   data-testid="confirm-booking-btn"
-                  onClick={() =>
+                  onClick={() => {
+                    if (paymentMethod === 'transfer' && !proof) return;
                     onConfirmBooking({
                       slotId: slot.id,
                       hasReferee,
@@ -546,8 +572,8 @@ export default function BookingDetailsModal({
                       paymentMethod,
                       proofImage: paymentMethod === 'transfer' ? proof?.dataUrl || '' : '',
                       proofName: paymentMethod === 'transfer' ? proof?.name || '' : '',
-                    })
-                  }
+                    });
+                  }}
                 >
                   {isSubmitting ? (
                     <>

@@ -12,6 +12,7 @@ import {
   nowInAppTz,
 } from '../utils/pricing.js';
 import { serializeSlot } from './slots.js';
+import { calculateHourlyPrice, loadPricingRulesByOwner } from '../utils/ownerPricing.js';
 
 const router = Router();
 
@@ -150,6 +151,13 @@ router.post('/', async (req, res) => {
     return res.status(400).json({ message: 'طريقة الدفع غير صحيحة' });
   }
 
+  // شرط صاحب المنصة: الحجز بالتحويل لازم معاه صورة إيصال التحويل
+  if (paymentMethod === 'transfer' && !String(proofImage || '').trim()) {
+    return res.status(400).json({
+      message: 'ارفع صورة إيصال التحويل قبل تأكيد الحجز، أو اختار «كاش في الملعب»',
+    });
+  }
+
   const slot = await Slot.findById(slotId).populate('pitch');
   if (!slot || !slot.pitch) {
     return res.status(404).json({ message: 'الموعد المطلوب غير موجود' });
@@ -261,12 +269,30 @@ router.post('/', async (req, res) => {
     }
   }
 
+  // السعر الأساسي = سعر الملعب/الموعد، وبعده قواعد التسعير الديناميكي بتاعة صاحب الملعب
+  const pitchOwnerId = pitch.owner || slot.owner;
+  const rulesByOwner = await loadPricingRulesByOwner([pitchOwnerId]);
+  const baseForPricing =
+    Number(slot.price) > 0
+      ? Number(slot.price)
+      : Number(pitch.pricePerHour) > 0
+        ? Number(pitch.pricePerHour)
+        : null;
+  const hourly = calculateHourlyPrice(
+    baseForPricing ??
+      (Number(slot.startHour) >= 17
+        ? getFormatMeta(slot.format).eveningPrice
+        : getFormatMeta(slot.format).morningPrice),
+    slot.startHour,
+    rulesByOwner.get(String(pitchOwnerId))
+  );
+
   const pricing = calculateServerBookingPrice({
     format: slot.format,
     startHour: slot.startHour,
     hasReferee: effectiveReferee,
     isFilmed: effectiveFilmed,
-    customBasePrice: slot.price,
+    customBasePrice: hourly.hourlyPrice,
   });
 
   const finalPrice =
@@ -319,7 +345,7 @@ router.post('/', async (req, res) => {
 
     return res.status(201).json({
       booking: serializeBooking(populated),
-      slot: serializeSlot(updatedSlot),
+      slot: serializeSlot(updatedSlot, rulesByOwner.get(String(pitchOwnerId))),
     });
   } catch (err) {
     // Rollback slot lock if booking insert failed (e.g., duplicate key E11000)

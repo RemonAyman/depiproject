@@ -10,12 +10,14 @@ import Footer from './sections/depi/shared/components/Footer.jsx';
 import Home from './sections/depi/pages/Home.jsx';
 import Login from './sections/depi/pages/Login.jsx';
 import MyBookings from './sections/depi/pages/MyBookings.jsx';
+import Account from './sections/depi/pages/Account.jsx';
 import Dashboard from './sections/depi/pages/Dashboard.jsx';
 
 import ExploreRoutes from './sections/explore/ExploreRoutes.jsx';
 import SlotsPage from './sections/slots/SlotsPage.jsx';
 import SplitRoutes from './sections/split/SplitRoutes.jsx';
 import OwnerApp from './sections/owner/OwnerApp.jsx';
+import AdminApp from './sections/admin/AdminApp.jsx';
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { refetchOnWindowFocus: false, retry: 1 } },
@@ -76,6 +78,16 @@ export default function App() {
                 </div>
               }
             />
+            <Route
+              path="/account"
+              element={
+                <div className="sec-depi">
+                  <ProtectedRoute>
+                    <Account />
+                  </ProtectedRoute>
+                </div>
+              }
+            />
             <Route path="/booking" element={<Navigate to="/slots" replace />} />
             <Route
               path="/dashboard"
@@ -125,6 +137,18 @@ export default function App() {
                 <div className="sec-owner">
                   <ProtectedRoute allowedRole="owner">
                     <OwnerApp />
+                  </ProtectedRoute>
+                </div>
+              }
+            />
+
+            {/* لوحة إدارة المنصة */}
+            <Route
+              path="/admin"
+              element={
+                <div className="sec-admin">
+                  <ProtectedRoute allowedRole="admin">
+                    <AdminApp />
                   </ProtectedRoute>
                 </div>
               }

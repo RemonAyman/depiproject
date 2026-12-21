@@ -5,6 +5,19 @@ import { protect, ownerOnly } from '../middleware/auth.js';
 
 const router = Router();
 
+/**
+ * توحيد كتابة الاسم العربي عشان «مدينه نصر» و«مدينة نصر» يبقوا منطقة واحدة:
+ * ة/ه في آخر الكلمة، ى/ي في آخرها، وأ/إ/آ → ا، ومسافات زيادة بتتشال.
+ */
+export function normalizeArabicName(value) {
+  return String(value ?? '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/[أإآ]/g, 'ا')
+    .replace(/ه(?=\s|$)/g, 'ة')
+    .replace(/ى(?=\s|$)/g, 'ي');
+}
+
 function normalizePitchSize(size = '5v5') {
   const s = String(size);
   if (s.includes('5')) return '5v5';
@@ -57,8 +70,36 @@ const SORT_OPTIONS = {
 // خيارات الفلاتر بتيجي من الداتا الحقيقية مش من ليستة ثابتة
 router.get('/filters', async (req, res) => {
   const rows = await Pitch.find({}).select('governorate district pricePerHour').lean();
-  const governorates = [...new Set(rows.map((r) => r.governorate).filter(Boolean))].sort();
-  const districts = [...new Set(rows.map((r) => r.district).filter(Boolean))].sort();
+  // الهجاءات المختلفة لنفس الاسم بتتوحّد في خيار واحد (بنجمع عدد كل هجاء ونعرض الأشهر)
+  const collapse = (values) => {
+    const groups = new Map();
+    for (const raw of values) {
+      const value = String(raw || '').trim();
+      if (!value) continue;
+      const key = normalizeArabicName(value);
+      const group = groups.get(key) || { counts: new Map(), total: 0 };
+      group.counts.set(value, (group.counts.get(value) || 0) + 1);
+      group.total += 1;
+      groups.set(key, group);
+    }
+    return [...groups.values()]
+      .map((group) => {
+        let best = '';
+        let bestCount = -1;
+        for (const [label, count] of group.counts.entries()) {
+          if (count > bestCount || (count === bestCount && label.length > best.length)) {
+            best = label;
+            bestCount = count;
+          }
+        }
+        return { label: best, total: group.total };
+      })
+      .sort((a, b) => a.label.localeCompare(b.label, 'ar'))
+      .map((entry) => entry.label);
+  };
+
+  const governorates = collapse(rows.map((r) => r.governorate));
+  const districts = collapse(rows.map((r) => r.district));
   const prices = rows.map((r) => Number(r.pricePerHour) || 0).filter((n) => n > 0);
   res.json({
     governorates,
@@ -155,7 +196,7 @@ router.get('/:id', async (req, res) => {
 router.post('/', protect, ownerOnly, async (req, res) => {
   const name = String(req.body.name || '').trim();
   const governorate = String(req.body.governorate || req.user.city || 'القاهرة').trim();
-  const district = String(req.body.district || req.body.area || '').trim();
+  const district = normalizeArabicName(req.body.district || req.body.area || '');
   const address = String(req.body.address || req.body.area || req.user.address || district || 'غير محدد').trim();
   const ownerPhone = String(req.body.ownerPhone || req.user.phone || '').trim();
   const pitchSize = normalizePitchSize(req.body.pitchSize || req.body.size || '5v5');
@@ -205,9 +246,11 @@ router.patch('/:id', protect, ownerOnly, async (req, res) => {
   }
 
   if (req.body.name !== undefined) pitch.name = String(req.body.name).trim() || pitch.name;
-  if (req.body.governorate !== undefined) pitch.governorate = String(req.body.governorate).trim() || pitch.governorate;
+  if (req.body.governorate !== undefined) {
+    pitch.governorate = String(req.body.governorate).trim() || pitch.governorate;
+  }
   if (req.body.district !== undefined || req.body.area !== undefined) {
-    const val = String(req.body.district ?? req.body.area).trim();
+    const val = normalizeArabicName(req.body.district ?? req.body.area);
     if (val) {
       pitch.district = val;
       pitch.address = String(req.body.address || val).trim();

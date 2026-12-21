@@ -29,7 +29,7 @@ export default function FiltersBar({
             فلاتر الملعب والمباراة
           </h2>
           <Badge bg="success" pill>
-            {resultCount} موعد متاح للعرض
+            {resultCount} موعد متاح للحجز
           </Badge>
         </div>
 

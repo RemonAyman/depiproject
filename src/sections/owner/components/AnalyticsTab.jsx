@@ -255,7 +255,7 @@ export default function AnalyticsTab({ bookings, pitches, selectedPitchId }) {
                       className="hover:bg-slate-50 dark:hover:bg-slate-800/40"
                     >
                       <td className="px-4 py-3 font-extrabold text-slate-700 dark:text-slate-200">
-                        {b.id}
+                        {b.bookingCode || b.id}
                       </td>
                       <td className="px-4 py-3 font-bold text-slate-900 dark:text-white">
                         {b.customerName}

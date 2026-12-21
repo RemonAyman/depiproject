@@ -44,6 +44,23 @@ export async function ensureSeedData() {
     await mainOwner.save();
   }
 
+  // حساب إدارة المنصة — بيفتح /admin (بيتقدر يغيّر كلمة مروره من /account)
+  const adminEmail = (process.env.ADMIN_EMAIL || 'admin@mal3ab.app').toLowerCase();
+  const adminPassword = process.env.ADMIN_PASSWORD || 'Mal3ab@2026';
+  let adminUser = await User.findOne({ email: adminEmail });
+  if (!adminUser) {
+    adminUser = await User.create({
+      name: 'إدارة المنصة',
+      email: adminEmail,
+      phone: '',
+      password: await bcrypt.hash(adminPassword, 12),
+      role: 'admin',
+    });
+  } else if (adminUser.role !== 'admin') {
+    adminUser.role = 'admin';
+    await adminUser.save();
+  }
+
   // Ensure seeded secondary owners exist so different pitches can have distinct owners & phones
   const secondaryOwnersSpec = [
     {

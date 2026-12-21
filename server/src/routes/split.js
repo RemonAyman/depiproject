@@ -11,6 +11,15 @@ const router = Router();
 const DEMO_PAYMENT_IDS = new Set(['qMg9Rt4BFIfn', 'QtuzJEosuteW', 'YAKLkY5mzQHt']);
 const DEMO_LOBBY_IDS = new Set(['l1', 'l2', 'buZDHuXu']);
 
+function makeToken(length = 12) {
+  const chars = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+  let token = '';
+  for (let i = 0; i < length; i += 1) {
+    token += chars[Math.floor(Math.random() * chars.length)];
+  }
+  return token;
+}
+
 const userKey = (user) =>
   `me-${String(user?.email || user?.phone || 'user').toLowerCase()}`;
 
@@ -29,9 +38,9 @@ function publicPayment(payment, context = {}) {
     status: payment.status,
     method: payment.method || null,
     paidAt: payment.paidAt || null,
-    pitchName: context.pitchName || '',
-    date: context.date || '',
-    time: context.time || '',
+    pitchName: payment.pitchName || context.pitchName || '',
+    date: payment.date || context.date || '',
+    time: payment.time || context.time || '',
   };
 }
 
@@ -77,6 +86,9 @@ router.post('/pay/:token/pay', async (req, res) => {
   if (!doc || !doc.data) return res.status(404).json({ message: 'الرابط ده مش صالح' });
 
   const method = String(req.body?.method || '').trim();
+  if (!['card', 'wallet', 'instapay'].includes(method)) {
+    return res.status(400).json({ message: 'اختار طريقة الدفع الأول (بطاقة / محفظة / إنستاباي)' });
+  }
 
   if (doc.data.status !== 'paid') {
     doc.data = {
@@ -114,7 +126,40 @@ router.get('/lobbies', protect, async (req, res) => {
   if (req.query.bookingId) {
     rows = rows.filter((row) => String(row.bookingId) === String(req.query.bookingId));
   }
+
+  // لينك دفع الحصة بتاعة كل لوبي المستخدم انضم ليه
+  const myPayments = await Resource.find({ collection: 'payments', user: req.user._id });
+  const byLobby = new Map(
+    myPayments
+      .filter((p) => p.data?.lobbyId)
+      .map((p) => [String(p.data.lobbyId), p.data])
+  );
+  rows = rows.map((row) => {
+    const payment = byLobby.get(String(row.id));
+    return payment
+      ? { ...row, myPayment: { id: payment.id, amount: payment.amount, status: payment.status } }
+      : row;
+  });
+
   res.json(rows);
+});
+
+// لينك اللوبي العام: أي حد معاه اللينك يشوف اللوبي (من غير تسجيل دخول)
+router.get('/lobbies/:id/share', async (req, res) => {
+  const doc = await Resource.findOne({ collection: 'lobbies', $or: idQuery(req.params.id) });
+  if (!doc || DEMO_LOBBY_IDS.has(String(doc.data?.id))) {
+    return res.status(404).json({ message: 'اللوبي ده مش موجود' });
+  }
+  const lobby = doc.data || {};
+  res.json({
+    id: lobby.id || String(doc._id),
+    pitchName: lobby.pitchName || '',
+    date: lobby.date || '',
+    time: lobby.time || '',
+    capacity: Number(lobby.capacity) || 0,
+    taken: Array.isArray(lobby.players) ? lobby.players.length : 0,
+    pricePerPlayer: Number(lobby.pricePerPlayer) || 0,
+  });
 });
 
 router.get('/lobbies/:id', protect, async (req, res) => {
@@ -122,7 +167,23 @@ router.get('/lobbies/:id', protect, async (req, res) => {
   if (!doc || DEMO_LOBBY_IDS.has(String(doc.data?.id))) {
     return res.status(404).json({ message: 'اللوبي ده مش موجود' });
   }
-  res.json(lobbyRow(doc));
+  const row = lobbyRow(doc);
+  const me = userKey(req.user);
+  if ((doc.data?.players || []).includes(me)) {
+    const payment = await Resource.findOne({
+      collection: 'payments',
+      user: req.user._id,
+      'data.lobbyId': String(doc.data?.id || doc._id),
+    });
+    if (payment) {
+      row.myPayment = {
+        id: payment.data.id,
+        amount: payment.data.amount,
+        status: payment.data.status,
+      };
+    }
+  }
+  res.json(row);
 });
 
 router.post('/lobbies/:id/join', protect, async (req, res) => {
@@ -148,7 +209,27 @@ router.post('/lobbies/:id/join', protect, async (req, res) => {
   doc.data = { ...lobby, players: [...players, me] };
   doc.markModified('data');
   await doc.save();
-  res.json(lobbyRow(doc));
+
+  // لينك دفع خاص باللي انضم عشان يقدر يدفع حصته
+  const amount = Number(lobby.pricePerPlayer) || 0;
+  const token = makeToken();
+  await Resource.create({
+    collection: 'payments',
+    user: req.user._id,
+    data: {
+      id: token,
+      lobbyId: String(lobby.id || doc._id),
+      playerName: req.user.name || 'لاعب',
+      amount,
+      status: 'pending',
+      order: players.length,
+      pitchName: lobby.pitchName || '',
+      date: lobby.date || '',
+      time: lobby.time || '',
+    },
+  });
+
+  res.json({ ...lobbyRow(doc), myPayment: { id: token, amount, status: 'pending' } });
 });
 
 export default router;

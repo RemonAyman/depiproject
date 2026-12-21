@@ -7,6 +7,7 @@ import LobbiesPage from './pages/LobbiesPage';
 import { useAuth } from '../depi/context/AuthContext.jsx';
 import ProtectedRoute from '../depi/shared/components/ProtectedRoute.jsx';
 import CreateLobbyPage from './pages/CreateLobbyPage';
+import LobbyPage from './pages/LobbyPage';
 
 export default function SplitRoutes() {
   const { currentUser } = useAuth();
@@ -47,6 +48,14 @@ export default function SplitRoutes() {
             element={
               <ProtectedRoute>
                 <LobbiesPage user={user} />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="lobby/:id"
+            element={
+              <ProtectedRoute>
+                <LobbyPage user={user} />
               </ProtectedRoute>
             }
           />

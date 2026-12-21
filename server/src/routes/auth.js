@@ -108,6 +108,74 @@ router.post('/login', async (req, res) => {
 
 router.get('/me', protect, (req, res) => res.json({ user: publicUser(req.user) }));
 
+// تعديل بيانات الحساب (الاسم والموبايل) — اللاعب أو صاحب الملعب
+router.patch('/me', protect, async (req, res) => {
+  const name = req.body?.name !== undefined ? String(req.body.name).trim() : undefined;
+  const phone = req.body?.phone !== undefined ? String(req.body.phone).replace(/[\s-]/g, '').trim() : undefined;
+
+  if (name !== undefined) {
+    if (name.length < 2) return res.status(400).json({ message: 'الاسم قصير جداً' });
+    req.user.name = name;
+  }
+  if (phone !== undefined) {
+    if (!PHONE_RE.test(phone)) {
+      return res.status(400).json({ message: 'أدخل رقم موبايل صحيح (10 إلى 15 رقماً)' });
+    }
+    req.user.phone = phone;
+  }
+  await req.user.save();
+  res.json({ user: publicUser(req.user) });
+});
+
+// تغيير كلمة المرور للحساب المسجّل دخوله
+router.patch('/password', protect, async (req, res) => {
+  const currentPassword = String(req.body?.currentPassword || '');
+  const newPassword = String(req.body?.newPassword || '');
+  if (!currentPassword || !newPassword) {
+    return res.status(400).json({ message: 'اكتب كلمة المرور الحالية والجديدة' });
+  }
+  if (newPassword.length < 8) {
+    return res.status(400).json({ message: 'كلمة المرور الجديدة لازم تكون 8 أحرف على الأقل' });
+  }
+  const account = await User.findById(req.user._id).select('+password');
+  if (!account || !(await bcrypt.compare(currentPassword, account.password))) {
+    return res.status(400).json({ message: 'كلمة المرور الحالية غير صحيحة' });
+  }
+  account.password = await bcrypt.hash(newPassword, 12);
+  await account.save();
+  res.json({ updated: true });
+});
+
+/**
+ * استعادة كلمة المرور من غير تسجيل دخول.
+ * المشروع مابعتش إيميلات (مفيش خدمة SMTP)، فالتأكيد بيتم بالبريد + رقم الموبايل
+ * المسجل على نفس الحساب، وبعدها المستخدم يحدد كلمة مرور جديدة فوراً.
+ */
+router.post('/reset-password', async (req, res) => {
+  const email = String(req.body?.email || '').trim().toLowerCase();
+  const phone = String(req.body?.phone || '').replace(/[\s-]/g, '').trim();
+  const newPassword = String(req.body?.newPassword || '');
+
+  if (!email || !EMAIL_RE.test(email) || !phone) {
+    return res.status(400).json({ message: 'اكتب البريد الإلكتروني ورقم الموبايل المسجل على الحساب' });
+  }
+  if (newPassword.length < 8) {
+    return res.status(400).json({ message: 'كلمة المرور الجديدة لازم تكون 8 أحرف على الأقل' });
+  }
+
+  const user = await User.findOne({ email }).select('+password');
+  const samePhone = user && String(user.phone || '').replace(/[\s-]/g, '') === phone;
+  if (!user || !samePhone) {
+    return res.status(400).json({
+      message: 'مفيش حساب مطابق للبريد ورقم الموبايل دول. راجع البيانات أو تواصل مع إدارة المنصة.',
+    });
+  }
+
+  user.password = await bcrypt.hash(newPassword, 12);
+  await user.save();
+  res.json({ reset: true, email: user.email });
+});
+
 // مسح الحساب نهائيًا — لازم كلمة المرور الحالية، وبيتمسح معاه كل اللي بتاعه
 router.delete('/me', protect, async (req, res) => {
   const password = String(req.body?.password || '');

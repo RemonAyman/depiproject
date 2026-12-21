@@ -38,14 +38,33 @@ export default function LobbiesPage({ user }) {
       if (problem) {
         setMessage({ type: 'error', text: problem })
       } else {
-        await api.post('/split/lobbies/' + lobbyId + '/join', {})
-        setMessage({ type: 'success', text: 'انضميت لماتش ' + fresh.pitchName + ' ⚽ ادفع ' + formatEGP(fresh.pricePerPlayer) })
+        const joined = await api.post('/split/lobbies/' + lobbyId + '/join', {})
+        if (joined?.myPayment?.id) {
+          setMessage({
+            type: 'success',
+            text:
+              'انضميت لماتش ' + fresh.pitchName + ' ⚽ ادفع حصتك ' + formatEGP(joined.myPayment.amount) +
+              ' من هنا: /split/pay/' + joined.myPayment.id,
+          })
+        } else {
+          setMessage({ type: 'success', text: 'انضميت لماتش ' + fresh.pitchName + ' ⚽ ادفع ' + formatEGP(fresh.pricePerPlayer) })
+        }
       }
     } catch (err) {
       setMessage({ type: 'error', text: err?.message || 'حصلت مشكلة' })
     } finally {
       setJoiningId(null)
       loadLobbies()
+    }
+  }
+
+  async function copyLobbyLink(lobbyId) {
+    const link = window.location.origin + '/split/lobby/' + lobbyId
+    try {
+      await navigator.clipboard.writeText(link)
+      setMessage({ type: 'success', text: 'اتنسخ لينك اللوبي 📋 ابعته لصحابك' })
+    } catch {
+      setMessage({ type: 'error', text: 'ما قدرتش أنسخ، اللينك هو: ' + link })
     }
   }
 
@@ -92,12 +111,23 @@ export default function LobbiesPage({ user }) {
                 {isMine ? (
                   <span className="muted">لوبي بتاعك</span>
                 ) : joined ? (
-                  <span className="green bold">✅ انت منضم</span>
+                  lobby.myPayment && lobby.myPayment.status !== 'paid' ? (
+                    <a className="btn btn-primary" href={'/split/pay/' + lobby.myPayment.id}>
+                      ادفع حصتك ({formatEGP(lobby.myPayment.amount)})
+                    </a>
+                  ) : (
+                    <span className="green bold">✅ انت منضم</span>
+                  )
                 ) : (
                   <button className="btn btn-primary" disabled={joiningId === lobby.id} onClick={() => handleJoin(lobby.id)}>
                     {joiningId === lobby.id ? '...' : 'انضم'}
                   </button>
                 )}
+              </div>
+
+              <div className="row">
+                <button className="btn small" onClick={() => copyLobbyLink(lobby.id)}>📋 انسخ لينك اللوبي</button>
+                <a className="btn small" href={'/split/lobby/' + lobby.id} target="_blank" rel="noreferrer">↗️ افتح اللوبي</a>
               </div>
             </div>
           )

@@ -44,12 +44,20 @@ const DEFAULT_FILTERS = {
 export default function SlotsPage() {
   const [searchParams] = useSearchParams();
   const initialGov = searchParams.get('governorate');
+  const initialPitch = searchParams.get('pitch');
+  const initialDate = searchParams.get('date');
 
   const todayStr = useMemo(() => getTodayStr(), []);
   const weekDays = useMemo(() => getNext7Days(), []);
   const yesterdayDay = useMemo(() => getYesterdayObj(), []);
 
-  const [selectedDate, setSelectedDate] = useState(weekDays[0].dateStr);
+  // لو جاي من صفحة تفاصيل ملعب أو من الرئيسية بيوم محدد، نفتح على اليوم ده
+  const [selectedDate, setSelectedDate] = useState(() =>
+    initialDate && weekDays.some((day) => day.dateStr === initialDate)
+      ? initialDate
+      : weekDays[0].dateStr
+  );
+  const [pitchFilter, setPitchFilter] = useState(initialPitch || 'all');
   const [dateError, setDateError] = useState('');
   const [filters, setFilters] = useState(() => ({
     ...DEFAULT_FILTERS,
@@ -175,10 +183,12 @@ export default function SlotsPage() {
   }, [pitches]);
 
   const filteredPitches = useMemo(() => {
-    return pitches.filter((p) =>
-      filters.governorate === 'all' ? true : p.governorate === filters.governorate
-    );
-  }, [pitches, filters.governorate]);
+    return pitches.filter((p) => {
+      if (pitchFilter !== 'all' && String(p.id) !== String(pitchFilter)) return false;
+      return filters.governorate === 'all' ? true : p.governorate === filters.governorate;
+    });
+  }, [pitches, filters.governorate, pitchFilter]);
+
 
   const filteredSlots = useMemo(() => {
     const allowedPitchIds = new Set(filteredPitches.map((p) => String(p.id)));
@@ -202,6 +212,11 @@ export default function SlotsPage() {
       return true;
     });
   }, [slots, selectedDate, filteredPitches, filters]);
+  // المواعيد المتاحة فعلاً للحجز (مش المحجوزة ومش اللي عدّت)
+  const availableSlotsCount = useMemo(
+    () => filteredSlots.filter((slot) => slot.status !== 'booked' && !slot.isPast).length,
+    [filteredSlots]
+  );
 
   const myBookingSlotIds = useMemo(
     () =>
@@ -477,12 +492,29 @@ export default function SlotsPage() {
             onManualDateChange={handleSelectDate}
           />
 
+          {pitchFilter !== 'all' ? (
+            <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3 px-3 py-2 rounded-3" style={{ background: 'rgba(4, 18, 10, 0.78)', border: '1px solid rgba(74, 222, 128, 0.35)' }}>
+              <span className="text-white small fw-bold">
+                <i className="bi bi-pin-map-fill text-success ms-1" />
+                بتشوف مواعيد ملعب:{' '}
+                {pitches.find((p) => String(p.id) === String(pitchFilter))?.name || 'الملعب المختار'}
+              </span>
+              <Button
+                variant="outline-light"
+                size="sm"
+                onClick={() => setPitchFilter('all')}
+              >
+                شوف كل الملاعب
+              </Button>
+            </div>
+          ) : null}
+
           <FiltersBar
             filters={filters}
             governorates={governorateOptions}
             onFilterChange={handleFilterChange}
             onResetFilters={handleResetFilters}
-            resultCount={filteredSlots.length}
+            resultCount={availableSlotsCount}
           />
 
           {loadError ? (

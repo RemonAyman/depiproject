@@ -57,6 +57,10 @@ export default function MyBookings() {
   async function handleCancel(booking) {
     const token = localStorage.getItem("malabak_token");
     if (!token) return;
+    const sure = window.confirm(
+      `متأكد إنك عايز تلغي حجز ${booking.fieldName} يوم ${booking.date} الساعة ${booking.time}؟ الميعاد هيرجع متاح لغيرك على طول.`
+    );
+    if (!sure) return;
     setError("");
     try {
       const response = await fetch(`${API}/bookings/${booking.id}`, {

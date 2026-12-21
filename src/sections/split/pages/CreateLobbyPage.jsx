@@ -1,11 +1,10 @@
 import { useState, useEffect } from 'react'
-import { useParams, useNavigate, Link } from 'react-router-dom'
+import { useParams, Link } from 'react-router-dom'
 import { get, post, api } from '../api'
 import { formatEGP, pricePerPlayer, makeToken } from '../utils'
 
 export default function CreateLobbyPage({ user }) {
   const { bookingId } = useParams()
-  const navigate = useNavigate() // عشان ننقل لصفحة تانية من الكود
 
   const [booking, setBooking] = useState(null)
   const [existing, setExisting] = useState(null) // لوبي مفتوح لنفس الحجز؟
@@ -15,6 +14,7 @@ export default function CreateLobbyPage({ user }) {
   const [capacity, setCapacity] = useState(10) // العدد الكلي
   const [current, setCurrent] = useState(7) // كام واحد موجود
   const [busy, setBusy] = useState(false)
+  const [createdId, setCreatedId] = useState('')
 
   useEffect(() => {
     async function load() {
@@ -48,8 +48,9 @@ export default function CreateLobbyPage({ user }) {
     const players = [user.id]
     for (let i = 1; i < cur; i++) players.push('guest-' + i)
 
+    const lobbyId = makeToken(8)
     await post('/lobbies', {
-      id: makeToken(8),
+      id: lobbyId,
       bookingId: booking.id,
       pitchName: booking.pitchName,
       date: booking.date,
@@ -59,7 +60,8 @@ export default function CreateLobbyPage({ user }) {
       organizerId: user.id,
       players: players,
     })
-    navigate('/split/lobbies')
+    setCreatedId(lobbyId)
+    setBusy(false)
   }
 
   if (loading) return <p className="card center">جاري التحميل...</p>
@@ -77,7 +79,25 @@ export default function CreateLobbyPage({ user }) {
         <p className="muted">📅 {booking.date} · 🕖 {booking.time}</p>
       </div>
 
-      {existing ? (
+      {createdId ? (
+        <div className="card center">
+          <p className="bold">✅ اللوبي اتفتح</p>
+          <p className="muted">ابعت اللينك ده لصحابك ينضموا ويدفعوا حصتهم:</p>
+          <p className="bold" dir="ltr">{window.location.origin + '/split/lobby/' + createdId}</p>
+          <div className="row" style={{ justifyContent: 'center' }}>
+            <button
+              className="btn btn-primary"
+              onClick={() => {
+                navigator.clipboard?.writeText(window.location.origin + '/split/lobby/' + createdId).catch(() => {})
+              }}
+            >
+              📋 انسخ اللينك
+            </button>
+            <a className="btn" href={'/split/lobby/' + createdId} target="_blank" rel="noreferrer">↗️ افتح اللوبي</a>
+          </div>
+          <p><Link to="/split/lobbies">شوف كل اللوبيهات</Link></p>
+        </div>
+      ) : existing ? (
         <div className="card center">
           <p className="bold">فيه لوبي مفتوح للحجز ده بالفعل</p>
           <Link to="/split/lobbies" className="btn btn-primary">شوف اللوبيهات</Link>

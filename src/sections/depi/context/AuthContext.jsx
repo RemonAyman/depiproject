@@ -69,6 +69,21 @@ export function AuthProvider({ children }) {
     }
   }
 
+  async function refresh() {
+    const token = localStorage.getItem(TOKEN_KEY);
+    if (!token) {
+      setCurrentUser(null);
+      return null;
+    }
+    try {
+      const d = await request('/auth/me');
+      setCurrentUser(d.user);
+      return d.user;
+    } catch {
+      return null;
+    }
+  }
+
   function logout() {
     localStorage.removeItem(TOKEN_KEY);
     setCurrentUser(null);
@@ -81,6 +96,7 @@ export function AuthProvider({ children }) {
         login,
         register,
         logout,
+        refresh,
         loading,
         token: () => localStorage.getItem(TOKEN_KEY),
       }}

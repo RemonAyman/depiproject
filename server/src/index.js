@@ -14,6 +14,7 @@ import bookingRoutes from './routes/bookings.js';
 import resourceRoutes from './routes/resources.js';
 import splitRoutes from './routes/split.js';
 import maintenanceRoutes from './routes/maintenance.js';
+import adminRoutes from './routes/admin.js';
 
 export function createApp() {
   const app = express();
@@ -31,6 +32,7 @@ export function createApp() {
   app.use('/api/data', resourceRoutes);
   app.use('/api/split', splitRoutes);
   app.use('/api/maintenance', maintenanceRoutes);
+  app.use('/api/admin', adminRoutes);
   app.get('/api/health', (req, res) => res.json({ status: 'ok', service: 'Malabak API' }));
   app.use((err, req, res, next) => {
     console.error(err);

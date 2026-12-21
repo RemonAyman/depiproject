@@ -91,11 +91,13 @@ export default function SplitBillPage({ user }) {
         count: countNumber,
       })
 
+      // بنحتفظ بالروابط اللي اتولدت فعلاً ونعرضها على طول من غير ما نستنى refresh
+      const createdPayments = []
       for (let i = 0; i < preview.length; i++) {
         let name = names[i]?.trim()
         if (!name) name = i === 0 ? user.name + ' (المنظم)' : 'لاعب ' + (i + 1)
 
-        await post('/payments', {
+        const created = await post('/payments', {
           id: makeToken(), // ده الـ token اللي في رابط الدفع
           splitId: newSplit.id,
           playerName: name,
@@ -103,8 +105,11 @@ export default function SplitBillPage({ user }) {
           order: i,
           status: i === 0 ? 'paid' : 'pending', // المنظم دفع الحجز أصلاً
         })
+        createdPayments.push(created)
       }
 
+      setSplit(newSplit)
+      setPayments([...createdPayments].sort((a, b) => a.order - b.order))
       setMessage({ type: 'success', text: 'روابط الدفع جاهزة 🎉' })
       await loadAll()
     } catch {
@@ -224,7 +229,9 @@ export default function SplitBillPage({ user }) {
               <p className="bold">تم دفع {paid.length} من {payments.length}</p>
             </div>
             <ProgressBar value={paid.length} max={payments.length} />
-            {paid.length === payments.length && <p className="center green bold">🎉 الكل دفع! جاهزين للماتش</p>}
+            {payments.length > 0 && paid.length === payments.length && (
+              <p className="center green bold">🎉 الكل دفع! جاهزين للماتش</p>
+            )}
           </div>
 
           {payments.map((p) => (

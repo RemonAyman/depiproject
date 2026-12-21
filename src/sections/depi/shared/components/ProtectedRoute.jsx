@@ -1,4 +1,4 @@
-import { Navigate, useLocation } from "react-router-dom";
+import { Link, Navigate, useLocation } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext.jsx";
 
 export default function ProtectedRoute({ children, allowedRole }) {
@@ -14,8 +14,28 @@ export default function ProtectedRoute({ children, allowedRole }) {
   }
 
   if (allowedRole && currentUser.role !== allowedRole) {
-    const fallback = currentUser.role === "owner" ? "/dashboard" : "/";
-    return <Navigate replace to={fallback} />;
+    const needed =
+      allowedRole === "owner" ? "صاحب ملعب" : allowedRole === "admin" ? "حساب إدارة المنصة" : "حساب تاني";
+    return (
+      <main className="section">
+        <div className="wrap" style={{ padding: "64px 0", textAlign: "center" }}>
+          <h1 className="title">الصفحة دي لـ{needed}</h1>
+          <p className="desc">
+            حسابك مسجل كـ
+            {currentUser.role === "player" ? " لاعب" : currentUser.role === "owner" ? " صاحب ملعب" : " إدارة"}،
+            ومش من حقه يفتح الصفحة دي. لو محتاج صلاحية زيادة كلّم إدارة المنصة.
+          </p>
+          <p style={{ marginTop: "1.5rem", display: "flex", gap: "0.75rem", justifyContent: "center", flexWrap: "wrap" }}>
+            <Link to="/" className="btn primary">
+              الرئيسية
+            </Link>
+            <Link to="/account" className="btn outline">
+              حسابي
+            </Link>
+          </p>
+        </div>
+      </main>
+    );
   }
 
   return children;

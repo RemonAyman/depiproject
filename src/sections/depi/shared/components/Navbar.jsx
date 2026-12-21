@@ -6,13 +6,21 @@ import { useAuth } from "../../context/AuthContext.jsx";
  * شريط التنقل الموحّد للموقع كله (كان في الأصل روابط لأقسام الصفحة الرئيسية بس).
  * اتوسّع بروابط أقسام الموقع الخمسة عشان كل صفحة توصل لأي صفحة تانية.
  */
-const SECTION_LINKS = [
+const BASE_LINKS = [
   { to: "/", label: "الرئيسية", end: true },
   { to: "/explore", label: "الملاعب على الخريطة" },
   { to: "/slots", label: "احجز ميعاد" },
   { to: "/split", label: "قسّم الفاتورة" },
-  { to: "/owner", label: "لوحة صاحب الملعب" },
 ];
+
+// روابط الأقسام بتظهر حسب نوع الحساب: لوحة صاحب الملعب لأصحاب الملاعب بس،
+// ولوحة الإدارة لحساب الإدارة بس
+function sectionLinksFor(role) {
+  const links = [...BASE_LINKS];
+  if (role === "owner") links.push({ to: "/owner", label: "لوحة صاحب الملعب" });
+  if (role === "admin") links.push({ to: "/admin", label: "لوحة الإدارة" });
+  return links;
+}
 
 export default function Navbar() {
   const { currentUser, logout } = useAuth();
@@ -52,8 +60,12 @@ export default function Navbar() {
 
   const panel =
     currentUser?.role === "owner"
-      ? { to: "/dashboard", label: "ملخص حسابي" }
-      : { to: "/my-bookings", label: "حجوزاتي" };
+      ? { to: "/owner", label: "لوحة صاحب الملعب" }
+      : currentUser?.role === "admin"
+        ? { to: "/admin", label: "لوحة الإدارة" }
+        : { to: "/my-bookings", label: "حجوزاتي" };
+
+  const links = sectionLinksFor(currentUser?.role);
 
   function renderAuthActions(compact) {
     const size = compact ? "small" : "";
@@ -61,10 +73,10 @@ export default function Navbar() {
     if (currentUser) {
       return (
         <>
-          <span className="sh-user">
+          <Link to="/account" className="sh-user" onClick={closeMenu} title="بيانات حسابي">
             <i className="fa-solid fa-user" aria-hidden="true"></i>
             <span>{currentUser.name}</span>
-          </span>
+          </Link>
           <Link to={panel.to} className={`btn outline ${size}`.trim()} onClick={closeMenu}>
             {panel.label}
           </Link>
@@ -99,7 +111,7 @@ export default function Navbar() {
 
         <nav className={`nav ${isMenuOpen ? "open" : ""}`} id="nav" aria-label="القائمة الرئيسية">
           <ul className="links">
-            {SECTION_LINKS.map((link) => (
+            {links.map((link) => (
               <li key={link.to}>
                 <NavLink
                   to={link.to}

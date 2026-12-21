@@ -28,6 +28,11 @@ export default function PaymentPage() {
   }, [token])
 
   async function handlePay() {
+    if (!method) {
+      setError('اختار طريقة الدفع الأول (بطاقة / محفظة / إنستاباي)')
+      return
+    }
+    setError('')
     setPaying(true)
     try {
       // نتأكد من السيرفر إن الرابط لسه ما اتستخدمش (ممكن يكون مفتوح في تابين)
@@ -51,7 +56,7 @@ export default function PaymentPage() {
   }
 
   if (loading) return <p className="card center">جاري التحميل...</p>
-  if (error) return <p className="card center">🔗 {error}</p>
+  if (!payment) return <p className="card center">🔗 {error || 'الرابط ده مش صالح'}</p>
 
   // الرابط اتدفع خلاص → مايتدفعش تاني
   if (payment.status === 'paid') {
@@ -88,7 +93,9 @@ export default function PaymentPage() {
           ))}
         </div>
 
-        <button className="btn btn-primary full" disabled={!method || paying} onClick={handlePay}>
+        {error && <p className="error-text">{error}</p>}
+
+        <button className="btn btn-primary full" disabled={paying} onClick={handlePay}>
           {paying ? 'جاري الدفع...' : 'ادفع ' + formatEGP(payment.amount)}
         </button>
         <p className="muted small center">⚠️ دفع تجريبي — مفيش فلوس حقيقية بتتخصم</p>

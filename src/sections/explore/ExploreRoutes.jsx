@@ -97,12 +97,6 @@ function PitchDetails() {
                   ))}
                 </div>
 
-                {pitch?.ownerPhone ? (
-                  <p className="text-sm">
-                    رقم صاحب الملعب: <span dir="ltr">{pitch.ownerPhone}</span>
-                  </p>
-                ) : null}
-
                 <div className="pt-3 border-t border-[#1f3d2b] flex items-center justify-between">
                   <span className="text-sm text-[#93b09e]">سعر الساعة</span>
                   <p className="text-lg font-extrabold text-[#2fb867]">
@@ -116,7 +110,7 @@ function PitchDetails() {
         )}
 
         <Link
-          to="/slots"
+          to={pitch?.id ? `/slots?pitch=${encodeURIComponent(pitch.id)}` : '/slots'}
           className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-[10px] bg-[#2fb867] hover:bg-[#38cc75] text-[#06120a] text-sm font-bold transition"
         >
           <CalendarCheck className="w-4 h-4" />

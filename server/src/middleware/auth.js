@@ -31,3 +31,13 @@ export const ownerOnly = (req, res, next) =>
   req.user?.role === 'owner'
     ? next()
     : res.status(403).json({ message: 'الصلاحية لصاحب الملعب فقط' });
+
+export const adminOnly = (req, res, next) =>
+  req.user?.role === 'admin'
+    ? next()
+    : res.status(403).json({ message: 'الصلاحية لإدارة المنصة فقط' });
+
+export const ownerOrAdmin = (req, res, next) =>
+  ['owner', 'admin'].includes(req.user?.role)
+    ? next()
+    : res.status(403).json({ message: 'الصلاحية لصاحب الملعب فقط' });

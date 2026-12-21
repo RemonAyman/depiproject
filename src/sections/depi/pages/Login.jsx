@@ -4,6 +4,7 @@ import { useAuth } from "../context/AuthContext.jsx";
 import Button from "../shared/components/Button.jsx";
 import Input from "../shared/components/Input.jsx";
 import Loader from "../shared/components/Loader.jsx";
+import { API } from "../../../lib/api.js";
 
 const egyptGovernorates = [
   "القاهرة",
@@ -50,7 +51,10 @@ export default function Login() {
   const [role, setRole] = useState(roleParam === "owner" ? "owner" : "player");
   const [showPass, setShowPass] = useState(false);
   const [submitting, setSubmitting] = useState(false);
-  const [forgotHint, setForgotHint] = useState(false);
+  const [forgotOpen, setForgotOpen] = useState(false);
+  const [resetData, setResetData] = useState({ email: "", phone: "", password: "", confirm: "" });
+  const [resetBusy, setResetBusy] = useState(false);
+  const [resetNotice, setResetNotice] = useState("");
 
   const [loginData, setLoginData] = useState({ email: "", password: "" });
   const [signupData, setSignupData] = useState({
@@ -69,7 +73,8 @@ export default function Login() {
   useEffect(() => {
     setMode(tabParam === "signup" ? "signup" : "login");
     setErrors({});
-    setForgotHint(false);
+    setForgotOpen(false);
+    setResetNotice("");
   }, [tabParam]);
 
   useEffect(() => {
@@ -177,11 +182,54 @@ export default function Login() {
     setErrors((current) => ({ ...current, [field]: "", form: "" }));
   }
 
+  async function handleResetSubmit(event) {
+    event.preventDefault();
+    if (resetBusy) return;
+    setErrors({});
+    setResetNotice("");
+
+    const errs = {};
+    if (!validEmail(resetData.email)) errs.resetEmail = "اكتب البريد الإلكتروني المسجل على حسابك.";
+    if (!validPhone(resetData.phone)) errs.resetPhone = "اكتب رقم الموبايل المسجل على الحساب.";
+    if (resetData.password.length < 8) errs.resetPassword = "كلمة المرور الجديدة لازم تكون 8 أحرف على الأقل.";
+    if (resetData.password !== resetData.confirm) errs.resetConfirm = "كلمتا المرور غير متطابقتين.";
+    if (Object.keys(errs).length) {
+      setErrors(errs);
+      return;
+    }
+
+    setResetBusy(true);
+    try {
+      const response = await fetch(`${API}/auth/reset-password`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: resetData.email.trim().toLowerCase(),
+          phone: resetData.phone.trim(),
+          newPassword: resetData.password,
+        }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        setErrors({ form: data.message || "تعذر إعادة ضبط كلمة المرور" });
+        return;
+      }
+      setResetNotice("تم تغيير كلمة المرور. تقدر تسجّل دخولك بيها دلوقتي.");
+      setResetData({ email: resetData.email, phone: "", password: "", confirm: "" });
+      setLoginData((current) => ({ ...current, email: resetData.email.trim().toLowerCase(), password: "" }));
+    } catch {
+      setErrors({ form: "تعذر الاتصال بالخادم، جرّب تاني" });
+    } finally {
+      setResetBusy(false);
+    }
+  }
+
   function switchMode(next) {
     setMode(next);
     setErrors({});
     setShowPass(false);
-    setForgotHint(false);
+    setForgotOpen(false);
+    setResetNotice("");
     const updated = new URLSearchParams(params);
     if (next === "signup") updated.set("tab", "signup");
     else updated.delete("tab");
@@ -273,21 +321,98 @@ export default function Login() {
                 type="button"
                 className="forgot"
                 style={{ background: "none", border: 0, padding: 0, cursor: "pointer" }}
-                onClick={() => setForgotHint((prev) => !prev)}
+                onClick={() => {
+                  setForgotOpen((prev) => !prev);
+                  setResetNotice("");
+                  setErrors({});
+                }}
               >
-                نسيت كلمة المرور؟
+                {forgotOpen ? "إغلاق استعادة كلمة المرور" : "نسيت كلمة المرور؟"}
               </button>
 
-              {forgotHint && (
-                <p className="hint" style={{ margin: 0, fontSize: "0.85rem" }}>
-                  يمكنك إنشاء حساب جديد من تبويب "حساب جديد" أو التواصل مع إدارة المنصة لإعادة ضبط كلمة المرور.
+              {resetNotice ? (
+                <p className="hint" role="status" style={{ margin: 0, fontSize: "0.85rem", fontWeight: 700 }}>
+                  {resetNotice}
                 </p>
-              )}
+              ) : null}
 
               <Button type="submit" disabled={submitting}>
                 {submitting ? "جاري تسجيل الدخول..." : "دخول"}
               </Button>
             </form>
+
+            {forgotOpen && (
+              <form
+                className="field"
+                noValidate
+                onSubmit={handleResetSubmit}
+                style={{ marginTop: "1rem", paddingTop: "1rem", borderTop: "1px solid var(--border)" }}
+              >
+                <p className="hint" style={{ margin: 0, fontSize: "0.85rem" }}>
+                  استعادة كلمة المرور بتتم بالبريد الإلكتروني ورقم الموبايل المسجلين على نفس الحساب،
+                  وبعدها بتكتب كلمة مرور جديدة على طول.
+                </p>
+                <Input
+                  label="البريد الإلكتروني"
+                  id="remail"
+                  name="resetEmail"
+                  type="email"
+                  dir="ltr"
+                  autoComplete="email"
+                  value={resetData.email}
+                  error={errors.resetEmail}
+                  onChange={(event) => {
+                    setResetData((current) => ({ ...current, email: event.target.value }));
+                    setErrors((current) => ({ ...current, resetEmail: "", form: "" }));
+                  }}
+                />
+                <Input
+                  label="رقم الموبايل المسجل على الحساب"
+                  id="rphone"
+                  name="resetPhone"
+                  type="tel"
+                  dir="ltr"
+                  placeholder="01xxxxxxxxx"
+                  value={resetData.phone}
+                  error={errors.resetPhone}
+                  onChange={(event) => {
+                    setResetData((current) => ({ ...current, phone: event.target.value }));
+                    setErrors((current) => ({ ...current, resetPhone: "", form: "" }));
+                  }}
+                />
+                <Input
+                  label="كلمة المرور الجديدة (8 أحرف على الأقل)"
+                  id="rpass"
+                  name="resetPassword"
+                  type="password"
+                  dir="ltr"
+                  autoComplete="new-password"
+                  value={resetData.password}
+                  error={errors.resetPassword}
+                  onChange={(event) => {
+                    setResetData((current) => ({ ...current, password: event.target.value }));
+                    setErrors((current) => ({ ...current, resetPassword: "", form: "" }));
+                  }}
+                />
+                <Input
+                  label="تأكيد كلمة المرور الجديدة"
+                  id="rconfirm"
+                  name="resetConfirm"
+                  type="password"
+                  dir="ltr"
+                  autoComplete="new-password"
+                  value={resetData.confirm}
+                  error={errors.resetConfirm}
+                  onChange={(event) => {
+                    setResetData((current) => ({ ...current, confirm: event.target.value }));
+                    setErrors((current) => ({ ...current, resetConfirm: "", form: "" }));
+                  }}
+                />
+                <Button type="submit" disabled={resetBusy}>
+                  {resetBusy ? "جاري الحفظ..." : "حفظ كلمة المرور الجديدة"}
+                </Button>
+              </form>
+            )}
 
             {/* Owner ready login + direct player signup CTA */}
             <div

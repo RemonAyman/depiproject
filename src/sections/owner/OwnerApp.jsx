@@ -303,6 +303,10 @@ export default function OwnerApp() {
 
   const handleCancelBooking = async (bookingId) => {
     const target = bookings.find((b) => b.id === bookingId);
+    const sure = window.confirm(
+      `متأكد إنك عايز تلغي حجز ${target?.customerName || ''} يوم ${target?.date || ''}؟ الميعاد هيرجع متاح للاعبين تاني.`
+    );
+    if (!sure) return;
     const res = await updateBookingStatus(bookingId, { status: 'cancelled' }, null);
     if (!res) return;
     setSelectedBooking(null);
@@ -470,14 +474,63 @@ export default function OwnerApp() {
     }
   };
 
-  const handleClearAllData = () => {
-    setWaitlist([]);
-    setPricingRules(defaultPricingRules);
-    setDepositSettings(defaultDepositSettings);
-    setConflictBlocksCount(0);
-    setSelectedPitchId('all');
-    setActiveTab('overview');
-    showToast('تمت إعادة ضبط إعدادات التسعير وقائمة الانتظار', 'warning');
+  // إعادة ضبط إعدادات التسعير والعربون وقائمة الانتظار — بتتحفظ فعلاً على الخادم (MongoDB)
+  const handleClearAllData = async () => {
+    const sure = window.confirm(
+      'هترجع إعدادات التسعير وقواعد العربون وقائمة الانتظار للقيم الافتراضية وتتحفظ على الخادم.\nالحجوزات والملاعب والمواعيد مش هتتأثر. متأكد؟'
+    );
+    if (!sure) return;
+
+    const token = localStorage.getItem('malabak_token');
+    if (!token) return;
+
+    try {
+      const res = await fetch(`${API}/data/ownerState`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({
+          waitlist: [],
+          pricingRules: defaultPricingRules,
+          depositSettings: defaultDepositSettings,
+          conflictBlocksCount: 0,
+        }),
+      });
+      if (!res.ok) {
+        showToast('تعذر حفظ الإعدادات على الخادم', 'warning');
+        return;
+      }
+      setWaitlist([]);
+      setPricingRules(defaultPricingRules);
+      setDepositSettings(defaultDepositSettings);
+      setConflictBlocksCount(0);
+      setSelectedPitchId('all');
+      setActiveTab('overview');
+      showToast('تمت إعادة ضبط إعدادات التسعير والعربون وقائمة الانتظار على الخادم', 'warning');
+    } catch {
+      showToast('تعذر الاتصال بالخادم لحفظ الإعدادات', 'warning');
+    }
+  };
+
+  // تحصيل مبلغ جزئي من متبقي الحجز
+  const handleCollectPartial = async (bookingId, amount) => {
+    const target = bookings.find((b) => b.id === bookingId);
+    if (!target) return null;
+    const remaining = Math.max(0, target.totalPrice - target.depositPaid);
+    const value = Number(amount);
+    if (!Number.isFinite(value) || value <= 0) {
+      showToast('اكتب مبلغ صحيح أكبر من صفر', 'warning');
+      return null;
+    }
+    if (value > remaining) {
+      showToast(`المبلغ أكبر من المتبقي (${formatEGP(remaining)})`, 'warning');
+      return null;
+    }
+    const nextPaid = target.depositPaid + value;
+    return updateBookingStatus(
+      bookingId,
+      { depositPaid: nextPaid, status: nextPaid >= target.totalPrice ? 'confirmed' : target.status },
+      `تم تسجيل تحصيل ${formatEGP(value)} — المتبقي ${formatEGP(Math.max(0, target.totalPrice - nextPaid))}`
+    );
   };
 
   const badges = {
@@ -633,6 +686,7 @@ export default function OwnerApp() {
         onClose={() => setSelectedBooking(null)}
         onMarkPaidFull={handleMarkPaidFull}
         onConfirmDeposit={handleConfirmDeposit}
+        onCollectPartial={handleCollectPartial}
         onCancelBooking={handleCancelBooking}
       />
 

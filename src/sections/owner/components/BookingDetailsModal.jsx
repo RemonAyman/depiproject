@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import {
   X,
   Phone,
@@ -19,8 +20,10 @@ export default function BookingDetailsModal({
   onClose,
   onMarkPaidFull,
   onConfirmDeposit,
+  onCollectPartial,
   onCancelBooking,
 }) {
+  const [partial, setPartial] = useState('');
   if (!booking) return null;
 
   const remaining = Math.max(0, booking.totalPrice - booking.depositPaid);
@@ -197,13 +200,30 @@ export default function BookingDetailsModal({
                 )}
 
                 {remaining > 0 && (
-                  <button
-                    onClick={() => onMarkPaidFull(booking.id)}
-                    className="flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-emerald-700"
-                  >
-                    <Banknote className="h-4 w-4" />
-                    تحصيل المتبقي ({formatEGP(remaining)})
-                  </button>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <input
+                      type="number"
+                      min="0"
+                      max={remaining}
+                      value={partial}
+                      onChange={(event) => setPartial(event.target.value)}
+                      placeholder={`مبلغ جزئي (المتبقي ${formatEGP(remaining)})`}
+                      className="w-44 rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold outline-none focus:border-emerald-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                    />
+                    <button
+                      onClick={() => onCollectPartial?.(booking.id, partial)}
+                      className="flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-emerald-700"
+                    >
+                      <Banknote className="h-4 w-4" />
+                      تحصيل المبلغ
+                    </button>
+                    <button
+                      onClick={() => onMarkPaidFull(booking.id)}
+                      className="flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-xs font-bold text-emerald-700 hover:bg-emerald-100 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-300"
+                    >
+                      تحصيل المتبقي كله ({formatEGP(remaining)})
+                    </button>
+                  </div>
                 )}
               </div>
 

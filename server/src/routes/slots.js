@@ -4,10 +4,11 @@ import Pitch from '../models/Pitch.js';
 import { protect, ownerOnly } from '../middleware/auth.js';
 import { getFormatMeta, nowInAppTz } from '../utils/pricing.js';
 import { ensureUpcomingSlots } from '../utils/slotRoller.js';
+import { calculateHourlyPrice, loadPricingRulesByOwner } from '../utils/ownerPricing.js';
 
 const router = Router();
 
-export function serializeSlot(slotDoc) {
+export function serializeSlot(slotDoc, pricingRules = null) {
   const s = typeof slotDoc.toObject === 'function' ? slotDoc.toObject() : slotDoc;
   const pitchObj = s.pitch && typeof s.pitch === 'object' && s.pitch._id ? s.pitch : null;
   const ownerObj = s.owner && typeof s.owner === 'object' && s.owner._id ? s.owner : null;
@@ -17,6 +18,19 @@ export function serializeSlot(slotDoc) {
   const isPast =
     String(s.dateStr) < todayStr ||
     (String(s.dateStr) === todayStr && Number(s.startHour) <= nowHour);
+
+  // سعر الساعة النهائي: سعر الملعب (أو سعر الموعد) بعد قواعد التسعير الديناميكي
+  // اللي صاحب الملعب ظابطها في لوحته — عشان اللاعب يدفع نفس اللي صاحب الملعب شايفه
+  const formatMeta = getFormatMeta(s.format);
+  const fallbackBase =
+    Number(s.startHour) >= 17 ? formatMeta.eveningPrice : formatMeta.morningPrice;
+  const baseForPricing =
+    Number(s.price) > 0
+      ? Number(s.price)
+      : Number(pitchObj?.pricePerHour) > 0
+        ? Number(pitchObj.pricePerHour)
+        : fallbackBase;
+  const priced = calculateHourlyPrice(baseForPricing, s.startHour, pricingRules);
 
   return {
     id: String(s._id),
@@ -29,6 +43,9 @@ export function serializeSlot(slotDoc) {
     endHour: s.endHour,
     format: s.format,
     price: s.price ?? null,
+    baseHourlyPrice: baseForPricing,
+    hourlyPrice: priced.hourlyPrice,
+    priceBadge: priced.badge,
     status: s.status,
     isPast,
     totalCapacity: s.totalCapacity,
@@ -84,7 +101,12 @@ router.get('/', async (req, res) => {
     .populate('owner', 'name phone')
     .sort({ dateStr: 1, startHour: 1 });
 
-  res.json(slots.filter((s) => Boolean(s.pitch)).map(serializeSlot));
+  const rulesByOwner = await loadPricingRulesByOwner(slots.map((s) => s.owner));
+  res.json(
+    slots
+      .filter((s) => Boolean(s.pitch))
+      .map((s) => serializeSlot(s, rulesByOwner.get(String(s.owner))))
+  );
 });
 
 router.get('/owner', protect, ownerOnly, async (req, res) => {
@@ -97,7 +119,12 @@ router.get('/owner', protect, ownerOnly, async (req, res) => {
     .populate('owner', 'name phone')
     .sort({ dateStr: 1, startHour: 1 });
 
-  res.json(slots.filter((s) => Boolean(s.pitch)).map(serializeSlot));
+  const rulesByOwner = await loadPricingRulesByOwner(slots.map((s) => s.owner));
+  res.json(
+    slots
+      .filter((s) => Boolean(s.pitch))
+      .map((s) => serializeSlot(s, rulesByOwner.get(String(s.owner))))
+  );
 });
 
 router.post('/', protect, ownerOnly, async (req, res) => {
