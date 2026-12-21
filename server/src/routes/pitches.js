@@ -2,6 +2,7 @@ import { Router } from 'express';
 import Pitch from '../models/Pitch.js';
 import Slot from '../models/Slot.js';
 import { protect, ownerOnly } from '../middleware/auth.js';
+import { calculateHourlyPrice, loadPricingRulesByOwner } from '../utils/ownerPricing.js';
 
 const router = Router();
 
@@ -37,6 +38,41 @@ function serializePitch(p) {
     ownerName: ownerObj?.name || '',
     ownerPhone: obj.ownerPhone || ownerObj?.phone || '',
   };
+}
+
+// ساعات بنعرض بيها السعر الحقيقي لكل ملعب (نفس ساعات تشغيل المواعيد)
+const SAMPLE_HOURS = [10, 14, 18, 20, 22];
+
+/**
+ * بضيف السعر الحقيقي اللي اللاعب هيدفعه: سعر الملعب بعد قواعد التسعير الديناميكي
+ * بتاعة صاحب الملعب — نفس الرقم اللي بيظهر في مودال الحجز وفي لوحة صاحب الملعب.
+ */
+function withRealPrices(pitch, rules) {
+  const obj = serializePitch(pitch);
+  const base = Number(obj.pricePerHour) > 0 ? Number(obj.pricePerHour) : 300;
+  const priceSamples = SAMPLE_HOURS.map((hour) => ({
+    hour,
+    price: calculateHourlyPrice(base, hour, rules).hourlyPrice,
+  }));
+  const values = priceSamples.map((sample) => sample.price);
+  return {
+    ...obj,
+    basePrice: base,
+    priceFrom: Math.min(...values),
+    priceTo: Math.max(...values),
+    priceSamples,
+  };
+}
+
+async function attachRealPrices(rows) {
+  const list = rows.map((row) => (typeof row.toObject === 'function' ? row.toObject() : row));
+  const rulesByOwner = await loadPricingRulesByOwner(list.map((row) => row.owner));
+  return list.map((row) =>
+    withRealPrices(
+      row,
+      rulesByOwner.get(String(row.owner?._id || row.owner || ''))
+    )
+  );
 }
 
 // بحث عربي متسامح: أ/ا/إ، ة/ه، ى/ي — عشان «مدينه نصر» تلاقي «مدينة نصر»
@@ -172,7 +208,7 @@ router.get('/', async (req, res) => {
   ]);
 
   res.json({
-    items: items.map(serializePitch),
+    items: await attachRealPrices(items),
     total,
     page,
     pageSize,
@@ -184,13 +220,14 @@ router.get('/mine', protect, ownerOnly, async (req, res) => {
   const items = await Pitch.find({ owner: req.user._id })
     .populate('owner', 'name phone')
     .sort({ createdAt: -1 });
-  res.json(items.map(serializePitch));
+  res.json(await attachRealPrices(items));
 });
 
 router.get('/:id', async (req, res) => {
   const p = await Pitch.findById(req.params.id).populate('owner', 'name phone');
   if (!p) return res.status(404).json({ message: 'الملعب غير موجود' });
-  res.json(serializePitch(p));
+  const [withPrices] = await attachRealPrices([p]);
+  res.json(withPrices);
 });
 
 router.post('/', protect, ownerOnly, async (req, res) => {
@@ -235,7 +272,8 @@ router.post('/', protect, ownerOnly, async (req, res) => {
   });
 
   const populated = await Pitch.findById(created._id).populate('owner', 'name phone');
-  res.status(201).json(serializePitch(populated));
+  const [withPrices] = await attachRealPrices([populated]);
+  res.status(201).json(withPrices);
 });
 
 router.patch('/:id', protect, ownerOnly, async (req, res) => {
@@ -281,7 +319,8 @@ router.patch('/:id', protect, ownerOnly, async (req, res) => {
 
   await pitch.save();
   const populated = await Pitch.findById(pitch._id).populate('owner', 'name phone');
-  res.json(serializePitch(populated));
+  const [withPrices] = await attachRealPrices([populated]);
+  res.json(withPrices);
 });
 
 router.delete('/:id', protect, ownerOnly, async (req, res) => {

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { steps, reasons, reviews } from "../data/homeData.js";
+import { steps, reasons } from "../data/homeData.js";
 import { API } from "../../../lib/api.js";
 
 const CITY_IMAGES = {
@@ -202,7 +202,12 @@ export default function Home() {
                         <small> ({field.reviewsCount || 0})</small>
                       </span>
                       <span className="price">
-                        <strong>{field.pricePerHour}</strong> ج.م / ساعة
+                        <strong>
+                          {field.priceFrom != null && field.priceFrom !== field.pricePerHour
+                            ? `من ${field.priceFrom}`
+                            : field.pricePerHour}
+                        </strong>{" "}
+                        ج.م / ساعة
                       </span>
                     </div>
                     <ul className="chips">
@@ -356,37 +361,6 @@ export default function Home() {
           </div>
         </section>
 
-        <section className="section" id="reviews">
-          <div className="wrap">
-            <header className="head">
-              <h2 className="title">آراء اللاعبين</h2>
-              <p className="desc">تجارب حقيقية من لاعبين حجزوا عبر ملعبك.</p>
-            </header>
-
-            <div className="grid three">
-              {reviews.map((review) => (
-                <figure className="card review" key={review.name}>
-                  <div className="stars" aria-label={`تقييم ${review.stars} من 5`}>
-                    {[1, 2, 3, 4, 5].map((star) => (
-                      <i
-                        key={star}
-                        className={star <= review.stars ? "fa-solid fa-star" : "fa-regular fa-star"}
-                      ></i>
-                    ))}
-                  </div>
-                  <blockquote>{review.text}</blockquote>
-                  <figcaption>
-                    <span className="avatar">{review.letter}</span>
-                    <div>
-                      <strong>{review.name}</strong>
-                      <small>{review.city}</small>
-                    </div>
-                  </figcaption>
-                </figure>
-              ))}
-            </div>
-          </div>
-        </section>
       </main>
     </div>
   );

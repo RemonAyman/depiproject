@@ -18,6 +18,8 @@ export function PitchCard({ pitch }) {
   const turfLabel = TURF_LABELS[pitch?.turfType] ?? 'نجيل';
   const sizeLabel = SIZE_LABELS[pitch?.pitchSize] ?? pitch?.pitchSize ?? 'متنوع';
   const pricePerHour = pitch?.pricePerHour ?? 0;
+  // السعر الحقيقي اللي اللاعب هيدفعه (بعد قواعد التسعير بتاعة صاحب الملعب)
+  const priceFrom = pitch?.priceFrom ?? pricePerHour;
   const imageSrc = !imgError && pitch?.imageUrl ? pitch.imageUrl : FALLBACK_IMAGE;
 
   return (
@@ -78,7 +80,8 @@ export function PitchCard({ pitch }) {
 
             <div className="text-end">
               <span className="text-lg font-extrabold text-[#2fb867]">
-                {pricePerHour} ج.م
+                {priceFrom !== pricePerHour ? 'من ' : ''}
+                {priceFrom} ج.م
               </span>
               <span className="text-xs text-[#93b09e]"> / ساعة</span>
             </div>

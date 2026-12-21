@@ -5,6 +5,13 @@ import { SearchPage } from './features/search';
 import { TURF_LABELS, SIZE_LABELS } from './features/search/constants/searchOptions';
 import { API } from '../../lib/api.js';
 
+function hourLabel(hour) {
+  const h = Number(hour) % 24;
+  const suffix = h < 12 ? 'ص' : 'م';
+  const h12 = h % 12 === 0 ? 12 : h % 12;
+  return `${h12}:00 ${suffix}`;
+}
+
 function PitchDetails() {
   const { id } = useParams();
   const [pitch, setPitch] = useState(null);
@@ -97,12 +104,35 @@ function PitchDetails() {
                   ))}
                 </div>
 
-                <div className="pt-3 border-t border-[#1f3d2b] flex items-center justify-between">
-                  <span className="text-sm text-[#93b09e]">سعر الساعة</span>
-                  <p className="text-lg font-extrabold text-[#2fb867]">
-                    {pitch?.pricePerHour ?? 0} ج.م{' '}
-                    <span className="text-xs font-normal text-[#93b09e]">/ ساعة</span>
-                  </p>
+                <div className="pt-3 border-t border-[#1f3d2b] space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm text-[#93b09e]">سعر الساعة</span>
+                    <p className="text-lg font-extrabold text-[#2fb867]">
+                      {pitch?.priceFrom != null && pitch.priceFrom !== pitch.pricePerHour
+                        ? `من ${pitch.priceFrom}`
+                        : (pitch?.pricePerHour ?? 0)}{' '}
+                      ج.م <span className="text-xs font-normal text-[#93b09e]">/ ساعة</span>
+                    </p>
+                  </div>
+
+                  {pitch?.priceSamples?.length ? (
+                    <div className="flex flex-wrap gap-1.5">
+                      {pitch.priceSamples.map((sample) => (
+                        <span
+                          key={sample.hour}
+                          className="px-2 py-1 rounded-[8px] bg-[#142a1d] border border-[#22422f] text-[11px] font-semibold text-[#8fe0b0]"
+                        >
+                          {hourLabel(sample.hour)} · {sample.price} ج.م
+                        </span>
+                      ))}
+                    </div>
+                  ) : null}
+
+                  {pitch?.basePrice && pitch.basePrice !== pitch.priceFrom ? (
+                    <p className="text-[11px] text-[#93b09e]">
+                      السعر الأساسي {pitch.basePrice} ج.م — السعر النهائي بيختلف حسب الساعة وقواعد التسعير
+                    </p>
+                  ) : null}
                 </div>
               </div>
             </div>
