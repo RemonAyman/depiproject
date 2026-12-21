@@ -5,6 +5,7 @@ import { DEFAULT_PAGE_SIZE } from '../constants/searchOptions';
 export function usePitchesQuery(apiFilters, view = 'list') {
   const queryParams = {
     q: apiFilters?.q || undefined,
+    governorate: apiFilters?.governorate || undefined,
     district: apiFilters?.district || undefined,
     minPrice: apiFilters?.minPrice,
     maxPrice: apiFilters?.maxPrice,
