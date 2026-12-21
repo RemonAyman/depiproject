@@ -101,11 +101,12 @@ router.get('/', async (req, res) => {
     .populate('owner', 'name phone')
     .sort({ dateStr: 1, startHour: 1 });
 
-  const rulesByOwner = await loadPricingRulesByOwner(slots.map((s) => s.owner));
+  const ownerIdOf = (s) => String(s.owner?._id || s.owner || '');
+  const rulesByOwner = await loadPricingRulesByOwner(slots.map(ownerIdOf));
   res.json(
     slots
       .filter((s) => Boolean(s.pitch))
-      .map((s) => serializeSlot(s, rulesByOwner.get(String(s.owner))))
+      .map((s) => serializeSlot(s, rulesByOwner.get(ownerIdOf(s))))
   );
 });
 
@@ -119,11 +120,12 @@ router.get('/owner', protect, ownerOnly, async (req, res) => {
     .populate('owner', 'name phone')
     .sort({ dateStr: 1, startHour: 1 });
 
-  const rulesByOwner = await loadPricingRulesByOwner(slots.map((s) => s.owner));
+  const ownerIdOf = (s) => String(s.owner?._id || s.owner || '');
+  const rulesByOwner = await loadPricingRulesByOwner(slots.map(ownerIdOf));
   res.json(
     slots
       .filter((s) => Boolean(s.pitch))
-      .map((s) => serializeSlot(s, rulesByOwner.get(String(s.owner))))
+      .map((s) => serializeSlot(s, rulesByOwner.get(ownerIdOf(s))))
   );
 });
 
