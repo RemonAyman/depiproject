@@ -332,6 +332,7 @@ export function FilterSidebar({
   onReset,
   governorates = [],
   districts = [],
+  districtsByGovernorate = {},
 }) {
   useEffect(() => {
     if (!isMobileOpen) return undefined;
@@ -356,6 +357,7 @@ export function FilterSidebar({
         <div className="sticky top-24 bg-[var(--surface)] rounded-2xl border border-[var(--border)] hover:border-[#2fb867]/40 p-5 shadow-[var(--shadow)] transition">
           <FilterFormContent
             idPrefix="desktop-"
+            districtsByGovernorate={districtsByGovernorate}
             filters={filters}
             todayStr={todayStr}
             priceError={priceError}
@@ -405,6 +407,7 @@ export function FilterSidebar({
             <div className="flex-1 overflow-y-auto p-5">
               <FilterFormContent
                 idPrefix="mobile-"
+                districtsByGovernorate={districtsByGovernorate}
                 filters={filters}
                 todayStr={todayStr}
                 priceError={priceError}
