@@ -88,3 +88,59 @@
 .sec-explore .leaflet-control-attribution a {
   color: var(--chip-text) !important;
 }
+/* إصلاح تداخل قواعد Bootstrap الافتراضية مع كلاسات Tailwind في قسم البحث */
+.sec-explore label {
+  margin-bottom: 0;
+}
+.sec-explore label.mb-1 {
+  margin-bottom: 0.25rem;
+}
+.sec-explore label.mb-2 {
+  margin-bottom: 0.5rem;
+}
+.sec-explore label.flex {
+  display: flex;
+}
+.sec-explore label.inline-flex {
+  display: inline-flex;
+}
+.sec-explore label.block {
+  display: block;
+}
+.sec-explore legend {
+  float: none;
+  width: auto;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  margin-bottom: 0.5rem;
+}
+.sec-explore h1,
+.sec-explore h2,
+.sec-explore h3,
+.sec-explore h4,
+.sec-explore p {
+  margin-bottom: 0;
+}
+.sec-explore h2.text-base,
+.sec-explore h3.text-base {
+  font-size: 1rem;
+  line-height: 1.5rem;
+}
+.sec-explore h3.text-lg {
+  font-size: 1.125rem;
+  line-height: 1.75rem;
+}
+.sec-explore h3.text-sm {
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+.sec-explore a {
+  text-decoration: none;
+}
+.sec-explore input[type="search"]::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+}
+.sec-explore select {
+  text-align: start;
+}

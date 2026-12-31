@@ -1,12 +1,23 @@
 import { addDays, format } from 'date-fns';
-import { DEFAULT_PAGE_SIZE } from '../constants/searchOptions';
+import { DEFAULT_PAGE_SIZE, TURF_LABELS, SIZE_LABELS } from '../constants/searchOptions';
 
 const tomorrowStr = format(addDays(new Date(), 1), 'yyyy-MM-dd');
+
+export function normalizeArabicText(value = '') {
+  return String(value)
+    .trim()
+    .toLowerCase()
+    .replace(/[\u064B-\u065F\u0670]/g, '')
+    .replace(/[أإآ]/g, 'ا')
+    .replace(/ة/g, 'ه')
+    .replace(/ى/g, 'ي');
+}
 
 export const MOCK_PITCHES = [
   {
     id: 'pitch-1',
     name: 'ملعب النصر أرينا',
+    governorate: 'القاهرة',
     district: 'مدينة نصر',
     address: 'شارع عباس العقاد، مدينة نصر',
     distanceKm: 1.8,
@@ -23,6 +34,7 @@ export const MOCK_PITCHES = [
   {
     id: 'pitch-2',
     name: 'ستاد المعادي الرياضي',
+    governorate: 'القاهرة',
     district: 'المعادي',
     address: 'كورنيش النيل، المعادي',
     distanceKm: 4.2,
@@ -39,6 +51,7 @@ export const MOCK_PITCHES = [
   {
     id: 'pitch-3',
     name: 'ملعب التجمع جول',
+    governorate: 'القاهرة',
     district: 'التجمع الخامس',
     address: 'شارع التسعين الشمالي، التجمع الخامس',
     distanceKm: 7.5,
@@ -55,6 +68,7 @@ export const MOCK_PITCHES = [
   {
     id: 'pitch-4',
     name: 'أكاديمية المهندسين برو',
+    governorate: 'الجيزة',
     district: 'المهندسين',
     address: 'شارع جامعة الدول العربية، المهندسين',
     distanceKm: 2.3,
@@ -71,6 +85,7 @@ export const MOCK_PITCHES = [
   {
     id: 'pitch-5',
     name: 'ملاعب زايد بارك',
+    governorate: 'الجيزة',
     district: 'الشيخ زايد',
     address: 'المحور المركزي، الشيخ زايد',
     distanceKm: 13.4,
@@ -87,6 +102,7 @@ export const MOCK_PITCHES = [
   {
     id: 'pitch-6',
     name: 'ملعب السابع أبطال',
+    governorate: 'القاهرة',
     district: 'مدينة نصر',
     address: 'الحي السابع، مدينة نصر',
     distanceKm: 2.9,
@@ -103,6 +119,7 @@ export const MOCK_PITCHES = [
   {
     id: 'pitch-7',
     name: 'دجلة جاردنز سبورتس',
+    governorate: 'القاهرة',
     district: 'المعادي',
     address: 'زهراء المعادي، المعادي',
     distanceKm: 5.6,
@@ -119,6 +136,7 @@ export const MOCK_PITCHES = [
   {
     id: 'pitch-8',
     name: 'كابيتال فوتبول كلوب',
+    governorate: 'القاهرة',
     district: 'التجمع الخامس',
     address: 'منطقة النرجس، التجمع الخامس',
     distanceKm: 9.1,
@@ -135,6 +153,7 @@ export const MOCK_PITCHES = [
   {
     id: 'pitch-9',
     name: 'ملعب الترسانة السريع',
+    governorate: 'الجيزة',
     district: 'المهندسين',
     address: 'ميدان سفنكس، المهندسين',
     distanceKm: 1.4,
@@ -151,6 +170,7 @@ export const MOCK_PITCHES = [
   {
     id: 'pitch-10',
     name: 'زايد تشامبيونز',
+    governorate: 'الجيزة',
     district: 'الشيخ زايد',
     address: 'بيفرلي هيلز، الشيخ زايد',
     distanceKm: 14.8,
@@ -167,6 +187,7 @@ export const MOCK_PITCHES = [
   {
     id: 'pitch-11',
     name: 'ملعب الحديقة الدولية',
+    governorate: 'القاهرة',
     district: 'مدينة نصر',
     address: 'الحي الثامن، مدينة نصر',
     distanceKm: 3.1,
@@ -183,6 +204,7 @@ export const MOCK_PITCHES = [
   {
     id: 'pitch-12',
     name: 'المعادي هاتريك',
+    governorate: 'القاهرة',
     district: 'المعادي',
     address: 'شارع 9، المعادي',
     distanceKm: 3.7,
@@ -199,6 +221,7 @@ export const MOCK_PITCHES = [
   {
     id: 'pitch-13',
     name: 'بوينت 90 فوتسال',
+    governorate: 'القاهرة',
     district: 'التجمع الخامس',
     address: 'أمام الجامعة الأمريكية، التجمع الخامس',
     distanceKm: 10.2,
@@ -215,6 +238,7 @@ export const MOCK_PITCHES = [
   {
     id: 'pitch-14',
     name: 'ملاعب النيل الكلاسيكية',
+    governorate: 'الجيزة',
     district: 'المهندسين',
     address: 'شارع البطل أحمد عبدالعزيز، المهندسين',
     distanceKm: 1.1,
@@ -231,6 +255,7 @@ export const MOCK_PITCHES = [
   {
     id: 'pitch-15',
     name: 'وست تاون أرينا',
+    governorate: 'الجيزة',
     district: 'الشيخ زايد',
     address: 'طريق وصلة دهشور، الشيخ زايد',
     distanceKm: 12.6,
@@ -247,6 +272,7 @@ export const MOCK_PITCHES = [
   {
     id: 'pitch-16',
     name: 'ملعب جزيرة الورد',
+    governorate: 'المنصورة',
     district: 'المنصورة',
     address: 'المشاية السفلية، المنصورة',
     distanceKm: 1.5,
@@ -263,6 +289,7 @@ export const MOCK_PITCHES = [
   {
     id: 'pitch-17',
     name: 'المنصورة أرينا خماسي',
+    governorate: 'المنصورة',
     district: 'المنصورة',
     address: 'حي الجامعة، المنصورة',
     distanceKm: 2.1,
@@ -279,6 +306,7 @@ export const MOCK_PITCHES = [
   {
     id: 'pitch-18',
     name: 'ملعب الدلتا ستارز',
+    governorate: 'المنصورة',
     district: 'المنصورة',
     address: 'شارع قناة السويس، المنصورة',
     distanceKm: 3.4,
@@ -297,6 +325,7 @@ export const MOCK_PITCHES = [
 export function filterAndSortMockPitches(filters = {}) {
   const {
     q = '',
+    governorate = '',
     district = '',
     minPrice,
     maxPrice,
@@ -308,7 +337,9 @@ export function filterAndSortMockPitches(filters = {}) {
     pageSize = DEFAULT_PAGE_SIZE,
   } = filters;
 
-  const normalizedQuery = String(q).trim().toLowerCase();
+  const normalizedQuery = normalizeArabicText(q);
+  const normalizedGov = normalizeArabicText(governorate);
+  const normalizedDistrict = normalizeArabicText(district);
   const parsedMin =
     minPrice !== undefined && minPrice !== '' && Number.isFinite(Number(minPrice))
       ? Number(minPrice)
@@ -323,16 +354,37 @@ export function filterAndSortMockPitches(filters = {}) {
 
   const filtered = MOCK_PITCHES.filter((pitch) => {
     if (normalizedQuery) {
-      const nameMatch = pitch?.name?.toLowerCase().includes(normalizedQuery);
-      const districtMatch = pitch?.district?.toLowerCase().includes(normalizedQuery);
-      const addressMatch = pitch?.address?.toLowerCase().includes(normalizedQuery);
-      if (!nameMatch && !districtMatch && !addressMatch) {
+      const searchableFields = [
+        pitch?.name,
+        pitch?.governorate,
+        pitch?.district,
+        pitch?.address,
+        TURF_LABELS[pitch?.turfType],
+        SIZE_LABELS[pitch?.pitchSize],
+      ]
+        .filter(Boolean)
+        .map(normalizeArabicText);
+
+      if (!searchableFields.some((field) => field.includes(normalizedQuery))) {
         return false;
       }
     }
 
-    if (district && pitch?.district !== district) {
+    if (
+      normalizedGov &&
+      normalizedGov !== 'all' &&
+      normalizedGov !== 'الكل' &&
+      normalizeArabicText(pitch?.governorate) !== normalizedGov
+    ) {
       return false;
+    }
+
+    if (normalizedDistrict) {
+      const pitchDist = normalizeArabicText(pitch?.district);
+      const pitchAddr = normalizeArabicText(pitch?.address);
+      if (pitchDist !== normalizedDistrict && !pitchAddr.includes(normalizedDistrict)) {
+        return false;
+      }
     }
 
     if (isPriceRangeValid) {

@@ -11,7 +11,15 @@ export function PitchCard({ pitch }) {
 
   const pitchId = pitch?.id ?? '';
   const name = pitch?.name ?? 'ملعب كرة قدم';
+  const governorate = pitch?.governorate ?? '';
   const district = pitch?.district ?? 'غير محدد';
+  const locationLabel =
+    governorate && district && governorate !== district
+      ? `${governorate} — ${district}`
+      : district || governorate;
+  const slotsUrl = governorate
+    ? `/slots?governorate=${encodeURIComponent(governorate)}`
+    : '/slots';
   const distanceKm = pitch?.distanceKm;
   const rating = pitch?.rating ?? 0;
   const reviewsCount = pitch?.reviewsCount ?? 0;
@@ -67,7 +75,7 @@ export function PitchCard({ pitch }) {
             </h3>
             <p className="mt-1 flex items-center gap-1 text-xs text-[#93b09e]">
               <MapPin className="w-3.5 h-3.5 text-[#2fb867] shrink-0" />
-              <span className="line-clamp-1">{district}</span>
+              <span className="line-clamp-1">{locationLabel}</span>
             </p>
           </div>
 
@@ -92,14 +100,14 @@ export function PitchCard({ pitch }) {
         <div className="pt-3 border-t border-[#1f3d2b] grid grid-cols-2 gap-2.5">
           <Link
             to={`/explore/pitches/${pitchId}`}
-            className="inline-flex items-center justify-center px-3 py-2 rounded-[10px] border border-[#22422f] hover:border-[#2fb867] bg-transparent hover:bg-[#142a1d] text-[#f1f7f3] text-sm font-semibold transition"
+            className="inline-flex items-center justify-center px-2.5 py-2 rounded-[10px] border border-[#22422f] hover:border-[#2fb867] bg-transparent hover:bg-[#142a1d] text-[#f1f7f3] text-xs sm:text-sm font-semibold whitespace-nowrap transition"
           >
             عرض التفاصيل
           </Link>
 
           <Link
-            to="/slots"
-            className="inline-flex items-center justify-center px-3 py-2 rounded-[10px] bg-[#2fb867] hover:bg-[#38cc75] text-[#06120a] text-sm font-bold transition"
+            to={slotsUrl}
+            className="inline-flex items-center justify-center px-2.5 py-2 rounded-[10px] bg-[#2fb867] hover:bg-[#38cc75] text-[#06120a] text-xs sm:text-sm font-bold whitespace-nowrap transition"
           >
             احجز ميعاد
           </Link>

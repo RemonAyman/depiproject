@@ -6,6 +6,7 @@ import {
   AlertCircle,
   Calendar,
   MapPin,
+  ChevronDown,
 } from 'lucide-react';
 import {
   DISTRICTS,
@@ -30,8 +31,18 @@ function FilterFormContent({
   onReset,
   governorates = [],
   districts = [],
+  districtsByGovernorate = {},
 }) {
   const districtOptions = districts.length ? districts : DISTRICTS;
+  // محافظة مختارة = مناطق المحافظة دي بس، و«كل المحافظات» = كل المناطق
+  const selectedGovernorate = filters?.governorate ?? '';
+  const governorateDistricts = districtsByGovernorate?.[selectedGovernorate];
+  const availableDistricts = selectedGovernorate
+    ? Array.isArray(governorateDistricts)
+      ? governorateDistricts
+      : []
+    : districtOptions;
+  const noDistrictsYet = Boolean(selectedGovernorate) && availableDistricts.length === 0;
   const districtId = `${idPrefix}filter-district`;
   const minPriceId = `${idPrefix}filter-min-price`;
   const maxPriceId = `${idPrefix}filter-max-price`;
@@ -40,19 +51,19 @@ function FilterFormContent({
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex items-center justify-between border-b border-[#1f3d2b] pb-3">
-        <div className="flex items-center gap-2 text-[#f1f7f3] font-bold">
-          <Filter className="w-4 h-4 text-[#2fb867]" />
-          <h2>تصفية النتائج</h2>
+      <div className="flex items-center justify-between gap-2 border-b border-[var(--border)] pb-3">
+        <div className="flex items-center gap-2 text-[var(--text)] font-bold">
+          <Filter className="w-4 h-4 text-[#2fb867] shrink-0" />
+          <h2 className="text-base font-bold whitespace-nowrap">تصفية النتائج</h2>
         </div>
 
         <button
           type="button"
           onClick={onReset}
           disabled={!hasActiveFilters}
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-rose-400 hover:text-rose-300 disabled:text-[#93b09e]/40 disabled:cursor-not-allowed transition"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-rose-400 hover:text-rose-300 disabled:text-[var(--text-muted)]/40 disabled:cursor-not-allowed transition whitespace-nowrap shrink-0"
         >
-          <RotateCcw className="w-3.5 h-3.5" />
+          <RotateCcw className="w-3.5 h-3.5 shrink-0" />
           <span>إعادة ضبط الفلاتر</span>
         </button>
       </div>
@@ -62,30 +73,36 @@ function FilterFormContent({
         <div>
           <label
             htmlFor={`${idPrefix}filter-governorate`}
-            className="flex items-center gap-1.5 text-sm font-semibold text-[#f1f7f3] mb-2"
+            className="flex items-center gap-1.5 text-sm font-semibold text-[var(--text)] mb-2"
           >
-            <MapPin className="w-4 h-4 text-[#2fb867]" />
+            <MapPin className="w-4 h-4 text-[#2fb867] shrink-0" />
             <span>المحافظة</span>
           </label>
-          <select
-            id={`${idPrefix}filter-governorate`}
-            value={filters?.governorate ?? ''}
-            onChange={(e) => onGovernorateChange(e.target.value)}
-            className="w-full px-3 py-2.5 bg-[#13271c] border border-[#22422f] rounded-[10px] text-sm text-[#f1f7f3] focus:outline-none focus:border-[#2fb867] focus:ring-2 focus:ring-[#2fb867]/25 transition"
-          >
-            <option value="" className="bg-[#0e1e15] text-[#f1f7f3]">
-              كل المحافظات
-            </option>
-            {governorates.map((item) => (
-              <option
-                key={item}
-                value={item}
-                className="bg-[#0e1e15] text-[#f1f7f3]"
-              >
-                {item}
+          <div className="relative">
+            <select
+              id={`${idPrefix}filter-governorate`}
+              value={filters?.governorate ?? ''}
+              onChange={(e) => onGovernorateChange(e.target.value)}
+              className="w-full appearance-none text-start ps-3.5 pe-10 py-2.5 bg-[var(--input-bg)] border border-[var(--input-border)] rounded-[10px] text-sm text-[var(--text)] focus:outline-none focus:border-[#2fb867] focus:ring-2 focus:ring-[#2fb867]/25 transition cursor-pointer"
+            >
+              <option value="" className="bg-[var(--surface)] text-[var(--text)]">
+                كل المحافظات
               </option>
-            ))}
-          </select>
+              {governorates.map((item) => (
+                <option
+                  key={item}
+                  value={item}
+                  className="bg-[var(--surface)] text-[var(--text)]"
+                >
+                  {item}
+                </option>
+              ))}
+            </select>
+            <ChevronDown
+              className="w-4 h-4 text-[var(--text-muted)] absolute top-1/2 -translate-y-1/2 end-3.5 pointer-events-none"
+              aria-hidden="true"
+            />
+          </div>
         </div>
       ) : null}
 
@@ -93,42 +110,54 @@ function FilterFormContent({
       <div>
         <label
           htmlFor={districtId}
-          className="flex items-center gap-1.5 text-sm font-semibold text-[#f1f7f3] mb-2"
+          className="flex items-center gap-1.5 text-sm font-semibold text-[var(--text)] mb-2"
         >
-          <MapPin className="w-4 h-4 text-[#2fb867]" />
+          <MapPin className="w-4 h-4 text-[#2fb867] shrink-0" />
           <span>المنطقة</span>
         </label>
-        <select
-          id={districtId}
-          value={filters?.district ?? ''}
-          onChange={(e) => onDistrictChange(e.target.value)}
-          className="w-full px-3 py-2.5 bg-[#13271c] border border-[#22422f] rounded-[10px] text-sm text-[#f1f7f3] focus:outline-none focus:border-[#2fb867] focus:ring-2 focus:ring-[#2fb867]/25 transition"
-        >
-          <option value="" className="bg-[#0e1e15] text-[#f1f7f3]">
-            كل المناطق
-          </option>
-          {districtOptions.map((item) => (
-            <option
-              key={item}
-              value={item}
-              className="bg-[#0e1e15] text-[#f1f7f3]"
-            >
-              {item}
+        <div className="relative">
+          <select
+            id={districtId}
+            value={filters?.district ?? ''}
+            onChange={(e) => onDistrictChange(e.target.value)}
+            className="w-full appearance-none text-start ps-3.5 pe-10 py-2.5 bg-[var(--input-bg)] border border-[var(--input-border)] rounded-[10px] text-sm text-[var(--text)] focus:outline-none focus:border-[#2fb867] focus:ring-2 focus:ring-[#2fb867]/25 transition cursor-pointer"
+          >
+            <option value="" className="bg-[var(--surface)] text-[var(--text)]">
+              كل المناطق
             </option>
-          ))}
-        </select>
+            {noDistrictsYet ? (
+              <option value="" disabled className="bg-[var(--surface)] text-[var(--text)]">
+                مفيش مناطق مسجلة في المحافظة دي لسه
+              </option>
+            ) : (
+              availableDistricts.map((item) => (
+                <option
+                  key={item}
+                  value={item}
+                  className="bg-[var(--surface)] text-[var(--text)]"
+                >
+                  {item}
+                </option>
+              ))
+            )}
+          </select>
+          <ChevronDown
+            className="w-4 h-4 text-[var(--text-muted)] absolute top-1/2 -translate-y-1/2 end-3.5 pointer-events-none"
+            aria-hidden="true"
+          />
+        </div>
       </div>
 
       {/* Price Range */}
       <div>
-        <span className="block text-sm font-semibold text-[#f1f7f3] mb-2">
+        <span className="block text-sm font-semibold text-[var(--text)] mb-2">
           السعر للساعة (ج.م)
         </span>
         <div className="grid grid-cols-2 gap-2.5">
           <div>
             <label
               htmlFor={minPriceId}
-              className="block text-xs text-[#93b09e] mb-1"
+              className="block text-xs text-[var(--text-muted)] mb-1"
             >
               السعر من
             </label>
@@ -137,14 +166,14 @@ function FilterFormContent({
               type="number"
               min="0"
               inputMode="numeric"
-              placeholder="مثال: 200"
+              placeholder="200"
               value={filters?.minPrice ?? ''}
               onChange={(e) => onMinPriceChange(e.target.value)}
               aria-invalid={Boolean(priceError)}
-              className={`w-full px-3 py-2 bg-[#13271c] border rounded-[10px] text-sm text-[#f1f7f3] placeholder:text-[#93b09e]/60 focus:outline-none focus:ring-2 transition ${
+              className={`w-full px-3 py-2 bg-[var(--input-bg)] border rounded-[10px] text-sm text-[var(--text)] placeholder:text-[var(--text-muted)]/60 focus:outline-none focus:ring-2 transition ${
                 priceError
                   ? 'border-rose-500 focus:border-rose-400 focus:ring-rose-500/25'
-                  : 'border-[#22422f] focus:border-[#2fb867] focus:ring-[#2fb867]/25'
+                  : 'border-[var(--input-border)] focus:border-[#2fb867] focus:ring-[#2fb867]/25'
               }`}
             />
           </div>
@@ -152,7 +181,7 @@ function FilterFormContent({
           <div>
             <label
               htmlFor={maxPriceId}
-              className="block text-xs text-[#93b09e] mb-1"
+              className="block text-xs text-[var(--text-muted)] mb-1"
             >
               السعر إلى
             </label>
@@ -161,14 +190,14 @@ function FilterFormContent({
               type="number"
               min="0"
               inputMode="numeric"
-              placeholder="مثال: 600"
+              placeholder="600"
               value={filters?.maxPrice ?? ''}
               onChange={(e) => onMaxPriceChange(e.target.value)}
               aria-invalid={Boolean(priceError)}
-              className={`w-full px-3 py-2 bg-[#13271c] border rounded-[10px] text-sm text-[#f1f7f3] placeholder:text-[#93b09e]/60 focus:outline-none focus:ring-2 transition ${
+              className={`w-full px-3 py-2 bg-[var(--input-bg)] border rounded-[10px] text-sm text-[var(--text)] placeholder:text-[var(--text-muted)]/60 focus:outline-none focus:ring-2 transition ${
                 priceError
                   ? 'border-rose-500 focus:border-rose-400 focus:ring-rose-500/25'
-                  : 'border-[#22422f] focus:border-[#2fb867] focus:ring-[#2fb867]/25'
+                  : 'border-[var(--input-border)] focus:border-[#2fb867] focus:ring-[#2fb867]/25'
               }`}
             />
           </div>
@@ -187,7 +216,7 @@ function FilterFormContent({
 
       {/* Turf Type */}
       <fieldset>
-        <legend className="text-sm font-semibold text-[#f1f7f3] mb-2">
+        <legend className="text-sm font-semibold text-[var(--text)] mb-2">
           نوع الأرضية
         </legend>
         <div className="grid grid-cols-1 gap-2">
@@ -198,8 +227,8 @@ function FilterFormContent({
                 key={option.value || 'all-turf'}
                 className={`flex items-center justify-between px-3 py-2 rounded-[10px] border text-sm cursor-pointer transition ${
                   isChecked
-                    ? 'bg-[#142a1d] border-[#2fb867] text-[#8fe0b0] font-semibold'
-                    : 'bg-[#13271c] border-[#22422f] text-[#93b09e] hover:text-[#f1f7f3] hover:border-[#2fb867]/60'
+                    ? 'bg-[var(--chip-bg)] border-[#2fb867] text-[var(--chip-text)] font-semibold'
+                    : 'bg-[var(--input-bg)] border-[var(--input-border)] text-[var(--text-muted)] hover:text-[var(--text)] hover:border-[#2fb867]/60'
                 }`}
               >
                 <span>{option.label}</span>
@@ -219,7 +248,7 @@ function FilterFormContent({
 
       {/* Pitch Size */}
       <fieldset>
-        <legend className="text-sm font-semibold text-[#f1f7f3] mb-2">
+        <legend className="text-sm font-semibold text-[var(--text)] mb-2">
           حجم الملعب
         </legend>
         <div className="grid grid-cols-2 gap-2">
@@ -230,8 +259,8 @@ function FilterFormContent({
                 key={option.value || 'all-size'}
                 className={`flex items-center justify-between px-3 py-2 rounded-[10px] border text-xs sm:text-sm cursor-pointer transition ${
                   isChecked
-                    ? 'bg-[#142a1d] border-[#2fb867] text-[#8fe0b0] font-semibold'
-                    : 'bg-[#13271c] border-[#22422f] text-[#93b09e] hover:text-[#f1f7f3] hover:border-[#2fb867]/60'
+                    ? 'bg-[var(--chip-bg)] border-[#2fb867] text-[var(--chip-text)] font-semibold'
+                    : 'bg-[var(--input-bg)] border-[var(--input-border)] text-[var(--text-muted)] hover:text-[var(--text)] hover:border-[#2fb867]/60'
                 }`}
               >
                 <span>{option.label}</span>
@@ -253,9 +282,9 @@ function FilterFormContent({
       <div>
         <label
           htmlFor={dateId}
-          className="flex items-center gap-1.5 text-sm font-semibold text-[#f1f7f3] mb-2"
+          className="flex items-center gap-1.5 text-sm font-semibold text-[var(--text)] mb-2"
         >
-          <Calendar className="w-4 h-4 text-[#2fb867]" />
+          <Calendar className="w-4 h-4 text-[#2fb867] shrink-0" />
           <span>تاريخ الحجز</span>
         </label>
         <input
@@ -265,10 +294,10 @@ function FilterFormContent({
           value={filters?.date ?? ''}
           onChange={(e) => onDateChange(e.target.value)}
           aria-invalid={Boolean(dateError)}
-          className={`w-full px-3 py-2.5 bg-[#13271c] border rounded-[10px] text-sm text-[#f1f7f3] focus:outline-none focus:ring-2 transition ${
+          className={`w-full px-3 py-2.5 bg-[var(--input-bg)] border rounded-[10px] text-sm text-[var(--text)] focus:outline-none focus:ring-2 transition ${
             dateError
               ? 'border-rose-500 focus:border-rose-400 focus:ring-rose-500/25'
-              : 'border-[#22422f] focus:border-[#2fb867] focus:ring-[#2fb867]/25'
+              : 'border-[var(--input-border)] focus:border-[#2fb867] focus:ring-[#2fb867]/25'
           }`}
         />
         {dateError ? (
@@ -324,7 +353,7 @@ export function FilterSidebar({
         aria-label="لوحة الفلاتر"
         className="hidden lg:block w-80 shrink-0"
       >
-        <div className="sticky top-24 bg-[#0e1e15] rounded-2xl border border-[#1f3d2b] hover:border-[#2fb867]/40 p-5 shadow-[var(--shadow)] transition">
+        <div className="sticky top-24 bg-[var(--surface)] rounded-2xl border border-[var(--border)] hover:border-[#2fb867]/40 p-5 shadow-[var(--shadow)] transition">
           <FilterFormContent
             idPrefix="desktop-"
             filters={filters}
@@ -360,14 +389,14 @@ export function FilterSidebar({
             aria-hidden="true"
           />
 
-          <div className="fixed inset-y-0 start-0 w-full max-w-sm bg-[#0e1e15] border-e border-[#1f3d2b] shadow-[var(--shadow-lg)] flex flex-col">
-            <div className="flex items-center justify-between px-5 py-4 border-b border-[#1f3d2b]">
-              <span className="font-bold text-[#f1f7f3]">فلاتر البحث</span>
+          <div className="fixed inset-y-0 start-0 w-full max-w-sm bg-[var(--surface)] border-e border-[var(--border)] shadow-[var(--shadow-lg)] flex flex-col">
+            <div className="flex items-center justify-between px-5 py-4 border-b border-[var(--border)]">
+              <span className="font-bold text-[var(--text)]">فلاتر البحث</span>
               <button
                 type="button"
                 onClick={onCloseMobile}
                 aria-label="إغلاق الفلاتر"
-                className="p-1.5 rounded-[10px] text-[#93b09e] hover:text-[#f1f7f3] hover:bg-[#142a1d] transition"
+                className="p-1.5 rounded-[10px] text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface-2)] transition"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -394,7 +423,7 @@ export function FilterSidebar({
               />
             </div>
 
-            <div className="p-4 border-t border-[#1f3d2b] bg-[#142a1d]">
+            <div className="p-4 border-t border-[var(--border)] bg-[var(--surface-2)]">
               <button
                 type="button"
                 onClick={onCloseMobile}

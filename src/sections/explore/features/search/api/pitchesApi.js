@@ -60,6 +60,10 @@ export async function fetchPitchFilters({ signal } = {}) {
   return {
     governorates: Array.isArray(data.governorates) ? data.governorates : [],
     districts: Array.isArray(data.districts) ? data.districts : [],
+    districtsByGovernorate:
+      data.districtsByGovernorate && typeof data.districtsByGovernorate === 'object'
+        ? data.districtsByGovernorate
+        : {},
     minPrice: data.minPrice ?? null,
     maxPrice: data.maxPrice ?? null,
   };

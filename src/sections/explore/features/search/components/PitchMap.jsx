@@ -95,7 +95,9 @@ export function PitchMap({ pitches = [] }) {
                   <div className="flex items-center justify-between text-xs text-[#93b09e]">
                     <span className="inline-flex items-center gap-1">
                       <MapPin className="w-3.5 h-3.5 text-[#2fb867]" />
-                      {pitch?.district}
+                      {pitch?.governorate && pitch?.district && pitch.governorate !== pitch.district
+                        ? `${pitch.governorate} — ${pitch.district}`
+                        : pitch?.district || pitch?.governorate}
                     </span>
                     <span className="inline-flex items-center gap-1 font-semibold text-[#f1f7f3]">
                       <Star className="w-3.5 h-3.5 text-[#f4b63f] fill-[#f4b63f]" />
@@ -125,7 +127,11 @@ export function PitchMap({ pitches = [] }) {
                       {pitch?.pricePerHour ?? 0} ج.م/ساعة
                     </span>
                     <Link
-                      to="/slots"
+                      to={
+                        pitch?.governorate
+                          ? `/slots?governorate=${encodeURIComponent(pitch.governorate)}`
+                          : '/slots'
+                      }
                       className="px-3 py-1.5 rounded-[10px] bg-[#2fb867] hover:bg-[#38cc75] text-[#06120a] text-xs font-bold transition no-underline"
                     >
                       احجز ميعاد

@@ -134,10 +134,28 @@ router.get('/filters', async (req, res) => {
 
   const governorates = collapse(rows.map((r) => r.governorate));
   const districts = collapse(rows.map((r) => r.district));
+
+  // مناطق كل محافظة من الملاعب الحقيقية: لما اللاعب يختار محافظة تظهر مناطقها بس
+  const governorateByKey = new Map(
+    governorates.map((label) => [normalizeArabicName(label), label])
+  );
+  const districtsByGovernorate = {};
+  for (const label of governorates) districtsByGovernorate[label] = [];
+  for (const row of rows) {
+    const governorateLabel = governorateByKey.get(normalizeArabicName(row.governorate));
+    const district = String(row.district || '').trim();
+    if (!governorateLabel || !district) continue;
+    districtsByGovernorate[governorateLabel].push(district);
+  }
+  for (const label of Object.keys(districtsByGovernorate)) {
+    districtsByGovernorate[label] = collapse(districtsByGovernorate[label]);
+  }
+
   const prices = rows.map((r) => Number(r.pricePerHour) || 0).filter((n) => n > 0);
   res.json({
     governorates,
     districts,
+    districtsByGovernorate,
     minPrice: prices.length ? Math.min(...prices) : null,
     maxPrice: prices.length ? Math.max(...prices) : null,
   });

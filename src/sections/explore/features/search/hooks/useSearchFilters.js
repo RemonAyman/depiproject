@@ -151,6 +151,16 @@ export function useSearchFilters() {
     updateParams({ q: debouncedQuery }, { resetPage: true, replace: true });
   }, [debouncedQuery, searchInput, urlQuery, updateParams]);
 
+  const commitSearch = useCallback(
+    (rawValue) => {
+      const nextValue = rawValue !== undefined ? String(rawValue) : searchInput;
+      setSearchInput(nextValue);
+      lastCommittedQueryRef.current = nextValue;
+      updateParams({ q: nextValue }, { resetPage: true, replace: false });
+    },
+    [searchInput, updateParams]
+  );
+
   const setGovernorate = useCallback(
     (value) => updateParams({ governorate: value, district: '' }),
     [updateParams]
@@ -315,6 +325,7 @@ export function useSearchFilters() {
     activeFiltersCount,
     hasActiveFilters,
     setSearchInput,
+    commitSearch,
     setGovernorate,
     setDistrict,
     setMinPrice,

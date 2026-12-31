@@ -1,11 +1,37 @@
+import { governorates as DEPI_GOVERNORATES } from '../../../../depi/data/governorates.js';
+
 export const DISTRICTS = [
   'مدينة نصر',
   'المعادي',
   'التجمع الخامس',
   'المهندسين',
   'الشيخ زايد',
+  'سموحة',
   'المنصورة',
 ];
+
+export const GOVERNORATES = Object.keys(DEPI_GOVERNORATES);
+
+export const GOVERNORATE_DISTRICTS = Object.entries(DEPI_GOVERNORATES).reduce(
+  (acc, [gov, list]) => {
+    // Ensure governorates whose pitches use the city name as district (e.g. المنصورة) remain selectable
+    acc[gov] = gov === 'المنصورة' && !list.includes('المنصورة') ? ['المنصورة', ...list] : list;
+    return acc;
+  },
+  {}
+);
+
+export function getDistrictsForGovernorate(governorate) {
+  if (governorate && GOVERNORATE_DISTRICTS[governorate]) {
+    return GOVERNORATE_DISTRICTS[governorate];
+  }
+
+  const unique = new Set(DISTRICTS);
+  Object.values(GOVERNORATE_DISTRICTS).forEach((list) => {
+    list.forEach((d) => unique.add(d));
+  });
+  return Array.from(unique);
+}
 
 export const TURF_OPTIONS = [
   { value: '', label: 'الكل' },

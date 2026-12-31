@@ -5,12 +5,14 @@ import {
   List,
   Map as MapIcon,
   ArrowUpDown,
+  ChevronDown,
 } from 'lucide-react';
 import { SORT_OPTIONS } from '../constants/searchOptions';
 
 export function SearchBar({
   searchValue,
   onSearchChange,
+  onSearchSubmit,
   sort,
   onSortChange,
   view,
@@ -20,13 +22,25 @@ export function SearchBar({
 }) {
   const handleSubmit = (e) => {
     e.preventDefault();
-    onSearchChange(searchValue);
+    if (typeof onSearchSubmit === 'function') {
+      onSearchSubmit(searchValue);
+    } else {
+      onSearchChange(searchValue);
+    }
+  };
+
+  const handleClear = () => {
+    if (typeof onSearchSubmit === 'function') {
+      onSearchSubmit('');
+    } else {
+      onSearchChange('');
+    }
   };
 
   return (
     <form
       onSubmit={handleSubmit}
-      className="bg-[#0e1e15] rounded-2xl border border-[#1f3d2b] hover:border-[#2fb867]/40 p-3 sm:p-4 shadow-[var(--shadow)] transition"
+      className="bg-[var(--surface)] rounded-2xl border border-[var(--border)] hover:border-[#2fb867]/40 p-3 sm:p-4 shadow-[var(--shadow)] transition"
     >
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
         {/* Search Input + Primary Search Button */}
@@ -36,7 +50,7 @@ export function SearchBar({
               ابحث باسم الملعب أو المنطقة
             </label>
             <Search
-              className="w-5 h-5 text-[#93b09e] absolute top-1/2 -translate-y-1/2 start-3.5 pointer-events-none"
+              className="w-5 h-5 text-[var(--text-muted)] absolute top-1/2 -translate-y-1/2 start-3.5 pointer-events-none"
               aria-hidden="true"
             />
             <input
@@ -44,15 +58,15 @@ export function SearchBar({
               type="search"
               value={searchValue}
               onChange={(e) => onSearchChange(e.target.value)}
-              placeholder="ابحث باسم الملعب أو المنطقة (مثال: المعادي، مدينة نصر، المنصورة)..."
-              className="w-full ps-11 pe-10 py-2.5 bg-[#13271c] border border-[#22422f] rounded-[10px] text-sm text-[#f1f7f3] placeholder:text-[#93b09e] focus:outline-none focus:border-[#2fb867] focus:ring-2 focus:ring-[#2fb867]/25 transition"
+              placeholder="ابحث باسم الملعب أو المحافظة أو المنطقة (مثال: المعادي، مدينة نصر، المنصورة)..."
+              className="w-full ps-11 pe-10 py-2.5 bg-[var(--input-bg)] border border-[var(--input-border)] rounded-[10px] text-sm text-[var(--text)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[#2fb867] focus:ring-2 focus:ring-[#2fb867]/25 transition"
             />
             {searchValue ? (
               <button
                 type="button"
-                onClick={() => onSearchChange('')}
+                onClick={handleClear}
                 aria-label="مسح نص البحث"
-                className="absolute top-1/2 -translate-y-1/2 end-2.5 p-1 text-[#93b09e] hover:text-[#f1f7f3] rounded-[10px] hover:bg-[#142a1d] transition"
+                className="absolute top-1/2 -translate-y-1/2 end-2.5 p-1 text-[var(--text-muted)] hover:text-[var(--text)] rounded-[10px] hover:bg-[var(--surface-2)] transition"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -74,7 +88,7 @@ export function SearchBar({
           <button
             type="button"
             onClick={onOpenMobileFilters}
-            className="lg:hidden inline-flex items-center gap-2 px-3.5 py-2.5 rounded-[10px] border border-[#22422f] bg-[#13271c] text-[#f1f7f3] text-sm font-medium hover:border-[#2fb867] transition"
+            className="lg:hidden inline-flex items-center gap-2 px-3.5 py-2.5 rounded-[10px] border border-[var(--input-border)] bg-[var(--input-bg)] text-[var(--text)] text-sm font-medium hover:border-[#2fb867] transition"
           >
             <SlidersHorizontal className="w-4 h-4 text-[#2fb867]" />
             <span>الفلاتر</span>
@@ -91,7 +105,7 @@ export function SearchBar({
               ترتيب النتائج
             </label>
             <ArrowUpDown
-              className="w-4 h-4 text-[#93b09e] absolute top-1/2 -translate-y-1/2 start-3 pointer-events-none"
+              className="w-4 h-4 text-[var(--text-muted)] absolute top-1/2 -translate-y-1/2 start-3 pointer-events-none"
               aria-hidden="true"
             />
             <select
@@ -99,25 +113,29 @@ export function SearchBar({
               aria-label="ترتيب النتائج"
               value={sort}
               onChange={(e) => onSortChange(e.target.value)}
-              className="w-full sm:w-52 ps-9 pe-3 py-2.5 bg-[#13271c] border border-[#22422f] rounded-[10px] text-sm text-[#f1f7f3] font-medium focus:outline-none focus:border-[#2fb867] focus:ring-2 focus:ring-[#2fb867]/25 transition cursor-pointer"
+              className="w-full sm:w-52 appearance-none text-start ps-10 pe-10 py-2.5 bg-[var(--input-bg)] border border-[var(--input-border)] rounded-[10px] text-sm text-[var(--text)] font-medium focus:outline-none focus:border-[#2fb867] focus:ring-2 focus:ring-[#2fb867]/25 transition cursor-pointer"
             >
               {SORT_OPTIONS.map((option) => (
                 <option
                   key={option.value || 'default'}
                   value={option.value}
-                  className="bg-[#0e1e15] text-[#f1f7f3]"
+                  className="bg-[var(--surface)] text-[var(--text)]"
                 >
                   {option.label}
                 </option>
               ))}
             </select>
+            <ChevronDown
+              className="w-4 h-4 text-[var(--text-muted)] absolute top-1/2 -translate-y-1/2 end-3 pointer-events-none"
+              aria-hidden="true"
+            />
           </div>
 
           {/* View Switcher */}
           <div
             role="group"
             aria-label="طريقة العرض"
-            className="inline-flex items-center p-1 bg-[#13271c] rounded-[10px] border border-[#22422f]"
+            className="inline-flex items-center p-1 bg-[var(--input-bg)] rounded-[10px] border border-[var(--input-border)]"
           >
             <button
               type="button"
@@ -126,7 +144,7 @@ export function SearchBar({
               className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[8px] text-sm font-bold transition ${
                 view === 'list'
                   ? 'bg-[#2fb867] text-[#06120a] shadow-xs'
-                  : 'text-[#93b09e] hover:text-[#f1f7f3]'
+                  : 'text-[var(--text-muted)] hover:text-[var(--text)]'
               }`}
             >
               <List className="w-4 h-4" />
@@ -139,7 +157,7 @@ export function SearchBar({
               className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[8px] text-sm font-bold transition ${
                 view === 'map'
                   ? 'bg-[#2fb867] text-[#06120a] shadow-xs'
-                  : 'text-[#93b09e] hover:text-[#f1f7f3]'
+                  : 'text-[var(--text-muted)] hover:text-[var(--text)]'
               }`}
             >
               <MapIcon className="w-4 h-4" />

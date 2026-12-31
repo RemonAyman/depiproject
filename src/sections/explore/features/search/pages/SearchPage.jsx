@@ -25,6 +25,7 @@ export function SearchPage() {
     activeFiltersCount,
     hasActiveFilters,
     setSearchInput,
+    commitSearch,
     setGovernorate,
     setDistrict,
     setMinPrice,
@@ -56,21 +57,21 @@ export function SearchPage() {
   const totalPages = data?.totalPages ?? 1;
 
   return (
-    <div dir="rtl" className="min-h-screen bg-[#07110b] text-[#f1f7f3]">
+    <div dir="rtl" className="min-h-screen bg-[var(--bg)] text-[var(--text)]">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
         {/* Page Header */}
-        <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 bg-[#0e1e15] rounded-2xl border border-[#1f3d2b] p-5 sm:p-6 shadow-[var(--shadow)]">
+        <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 bg-[var(--surface)] rounded-2xl border border-[var(--border)] p-5 sm:p-6 shadow-[var(--shadow)]">
           <div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-[#f1f7f3]">
+            <h1 className="text-2xl sm:text-3xl font-extrabold text-[var(--text)]">
               الملاعب على الخريطة
             </h1>
-            <p className="mt-1 text-sm text-[#93b09e]">
+            <p className="mt-1 text-sm text-[var(--text-muted)]">
               قارن بين أفضل ملاعب كرة القدم القريبة منك واحجز بالساعة بسهولة
             </p>
           </div>
 
           {!isLoading && !isError ? (
-            <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-[10px] bg-[#142a1d] text-[#8fe0b0] border border-[#22422f] text-sm font-medium self-start sm:self-auto">
+            <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-[10px] bg-[var(--surface-2)] text-[var(--chip-text)] border border-[var(--input-border)] text-sm font-medium self-start sm:self-auto">
               {isFetching ? (
                 <Loader2
                   className="w-4 h-4 text-[#2fb867] animate-spin"
@@ -79,7 +80,7 @@ export function SearchPage() {
               ) : null}
               <span>
                 عدد الملاعب المتاحة:{' '}
-                <strong className="text-[#f1f7f3] font-extrabold">{total}</strong>
+                <strong className="text-[var(--text)] font-extrabold">{total}</strong>
               </span>
             </div>
           ) : null}
@@ -89,6 +90,7 @@ export function SearchPage() {
         <SearchBar
           searchValue={filters.searchInput}
           onSearchChange={setSearchInput}
+          onSearchSubmit={commitSearch}
           sort={filters.sort}
           onSortChange={setSort}
           view={filters.view}
@@ -109,6 +111,7 @@ export function SearchPage() {
             onCloseMobile={() => setIsMobileFiltersOpen(false)}
             governorates={filterOptions?.governorates ?? []}
             districts={filterOptions?.districts ?? []}
+            districtsByGovernorate={filterOptions?.districtsByGovernorate ?? {}}
             onGovernorateChange={setGovernorate}
             onDistrictChange={setDistrict}
             onMinPriceChange={setMinPrice}
